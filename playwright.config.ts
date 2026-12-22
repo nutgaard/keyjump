@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
-export const FIXTURE_PORT = 4317;
+// Override with KEYJUMP_FIXTURE_PORT to run several checkouts side by side.
+export const FIXTURE_PORT = Number(process.env.KEYJUMP_FIXTURE_PORT ?? 4317);
 
 export default defineConfig({
   testDir: "./e2e",

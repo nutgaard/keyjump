@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>Typing and page key listeners</title></head>
+  <body>
+    <p><input id="text" type="text" /></p>
+    <p><textarea id="textarea"></textarea></p>
+    <div id="editable" contenteditable="true" style="border: 1px solid; min-height: 1em"></div>
+    <p>Clicked: <output id="log"></output></p>
+    <p>Page saw keys: <output id="keys"></output></p>
+    <div id="buttons"></div>
+    <script>
+      // Registered by the page as early as possible, in the capture phase on window.
+      window.addEventListener(
+        "keydown",
+        (event) => {
+          document.getElementById("keys").textContent += event.key;
+        },
+        { capture: true },
+      );
+      const container = document.getElementById("buttons");
+      for (let i = 1; i <= 15; i++) {
+        const button = document.createElement("button");
+        button.textContent = `Button ${i}`;
+        button.style.display = "block";
+        button.addEventListener("click", () => {
+          document.getElementById("log").textContent = `Button ${i}`;
+        });
+        container.append(button);
+      }
+    </script>
+  </body>
+</html>
