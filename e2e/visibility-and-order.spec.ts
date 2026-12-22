@@ -61,7 +61,7 @@ test.describe("Renumbering", () => {
     await expect(page.locator("#log")).toHaveText("r40c1");
   });
 
-  test("a typed number that can no longer grow after renumbering Picks its Hint", async ({ page }) => {
+  test("renumbering never Picks, even when the typed number can no longer grow", async ({ page }) => {
     await page.goto("/long-page.html");
     await page.keyboard.press(",");
     await expect(visibleHints(page).first()).toBeVisible();
@@ -72,8 +72,13 @@ test.describe("Renumbering", () => {
     // Rows 0-5 only: 18 Hints, so `2` can no longer grow.
     await page.setViewportSize({ width: 1280, height: 300 });
 
+    // Hint mode stays active with `2` still filtering, and nothing was clicked.
+    await expect(visibleHints(page)).toHaveText(["2"]);
+    await expect(page.locator("#log")).toHaveText("");
+
+    // Only a key press Picks.
+    await page.keyboard.press("Enter");
     await expect(page.locator("#log")).toHaveText("r0c1");
-    await expect(visibleHints(page)).toHaveCount(0);
   });
 
   test("a typed number that matches no Hint after renumbering is dropped", async ({ page }) => {

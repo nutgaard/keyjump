@@ -272,8 +272,8 @@ describe("Hint mode state machine: the two Activation keys", () => {
 
 describe("Hint mode state machine: renumbering", () => {
   /** Types `keys` with `before` Hints, then renumbers to `after` Hints. */
-  function renumber(keys: string[], before: number, after: number, options?: HintModeSettings): Result {
-    return handleRenumber(press([",", ...keys], before).state, after, options);
+  function renumber(keys: string[], before: number, after: number): Result {
+    return handleRenumber(press([",", ...keys], before).state, after);
   }
 
   it("keeps the typed number when it still matches a Hint and can still grow", () => {
@@ -285,12 +285,22 @@ describe("Hint mode state machine: renumbering", () => {
   });
 
   it.each([
-    { before: 45, after: 18, picks: 2 },
-    { before: 15, after: 9, picks: 1 },
-  ])("Picks when the typed number can no longer grow ($before -> $after Hints)", ({ before, after, picks }) => {
-    expect(renumber([String(picks)], before, after)).toEqual({
+    { before: 45, after: 18, typed: "2", mode: "normal" as Mode, activationKey: "," },
+    { before: 15, after: 9, typed: "1", mode: "normal" as Mode, activationKey: "," },
+    { before: 15, after: 1, typed: "1", mode: "new-tab" as Mode, activationKey: "." },
+  ])(
+    "never Picks, even when the typed number can no longer grow ($before -> $after Hints, $mode)",
+    ({ before, after, typed, mode, activationKey }) => {
+      const state = press([activationKey, typed], before).state;
+      expect(handleRenumber(state, after)).toEqual({ state: active(typed, mode), command: { type: "filter", typed }, handled: true });
+    },
+  );
+
+  it("Enter after renumbering Picks the typed number", () => {
+    const state = renumber(["2"], 45, 18).state;
+    expect(handleKey(state, input("Enter"), 18)).toEqual({
       state: initialState,
-      command: { type: "pick", hint: picks, newTab: false },
+      command: { type: "pick", hint: 2, newTab: false },
       handled: true,
     });
   });
@@ -298,7 +308,7 @@ describe("Hint mode state machine: renumbering", () => {
   it("with automatic picking off, keeps the typed number even if it can no longer grow", () => {
     const options: HintModeSettings = { ...defaultSettings, autoPick: false };
     const state = press([",", "2"], 45, options).state;
-    expect(handleRenumber(state, 18, options)).toEqual({ state: active("2"), command: { type: "filter", typed: "2" }, handled: true });
+    expect(handleRenumber(state, 18)).toEqual({ state: active("2"), command: { type: "filter", typed: "2" }, handled: true });
   });
 
   it.each([

@@ -102,17 +102,16 @@ export function handleKey(
 }
 
 /**
- * After the Targets are collected again (on scroll, resize or history navigation), applies the typed
- * number to the new Hint count: Picks if it can no longer grow, and drops it if it no longer matches a Hint.
+ * After the Targets are collected again (on scroll, resize or history navigation), re-applies the typed
+ * number to the new Hint count as a filter, dropping it if it no longer matches a Hint. Never Picks.
  */
-export function handleRenumber(
-  state: State,
-  hintCount: number,
-  settings: HintModeSettings = defaultSettings,
-): Result {
+export function handleRenumber(state: State, hintCount: number): Result {
   if (state.kind === "inactive") return passThrough(state);
-  if (Number(state.typed) > hintCount) return applyTyped({ ...state, typed: "" }, hintCount, settings);
-  return applyTyped(state, hintCount, settings);
+  // Renumbering is not a key press, so it never Picks: the page can scroll or resize on its own,
+  // and a number typed before renumbering now points at a different Target. It only re-filters,
+  // dropping the typed number if no Hint matches it any more.
+  const next = Number(state.typed) > hintCount ? { ...state, typed: "" } : state;
+  return { state: next, command: { type: "filter", typed: next.typed }, handled: true };
 }
 
 /** Picks the typed number if automatic picking is on and it cannot grow into another Hint's number; otherwise filters by it. */

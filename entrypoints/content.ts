@@ -73,7 +73,7 @@ export default defineContentScript({
       if (state.kind !== "active") return;
       targets = collectTargets();
       renderer.show(targets);
-      apply(handleRenumber(state, targets.length, settings));
+      apply(handleRenumber(state, targets.length));
     };
     const queueRenumber = () => {
       if (state.kind !== "active" || renumberQueued) return;
