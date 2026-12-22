@@ -1,3 +1,6 @@
+import { inReadingOrder } from "./reading-order";
+import { isVisible } from "./visibility";
+
 /** Key Jump's Targets: links, enabled form controls and contenteditable elements. */
 const TARGET_SELECTOR = [
   "a[href]",
@@ -8,7 +11,7 @@ const TARGET_SELECTOR = [
   '[contenteditable]:not([contenteditable="false" i])',
 ].join(", ");
 
-/** Returns the page's Targets in DOM order. */
+/** Returns the page's visible Targets in reading order. */
 export function collectTargets(root: ParentNode = document): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>(TARGET_SELECTOR));
+  return inReadingOrder(Array.from(root.querySelectorAll<HTMLElement>(TARGET_SELECTOR)).filter(isVisible));
 }
