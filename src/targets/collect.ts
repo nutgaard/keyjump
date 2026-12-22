@@ -43,18 +43,44 @@ function isTarget(element: Element): element is HTMLElement {
   );
 }
 
+/** The element's parent, stepping out of a shadow root to its host. */
+function parentAcrossShadow(element: Element): Element | null {
+  const root = element.getRootNode();
+  return element.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
+}
+
 /** Drops Targets nested inside another Target, so each clickable thing gets one Hint. */
 function dropNested(targets: HTMLElement[]): HTMLElement[] {
   const set = new Set<Element>(targets);
   return targets.filter((target) => {
-    for (let ancestor = target.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    for (let ancestor = parentAcrossShadow(target); ancestor; ancestor = parentAcrossShadow(ancestor)) {
       if (set.has(ancestor)) return false;
     }
     return true;
   });
 }
 
-/** Returns the page's Targets in DOM order. */
+/** Returns the page's Targets in DOM order, including those inside shadow roots at any depth. */
 export function collectTargets(root: ParentNode = document): HTMLElement[] {
-  return dropNested(Array.from(root.querySelectorAll("*")).filter(isTarget));
+  return dropNested(candidates(root).filter(isTarget));
+}
+
+/** Every element under `root`, descending into open and closed shadow roots, in DOM order. */
+function candidates(root: ParentNode): Element[] {
+  const elements: Element[] = [];
+  for (const element of root.querySelectorAll("*")) {
+    if (!(element instanceof HTMLElement)) continue;
+    elements.push(element);
+    const shadow = shadowRootOf(element);
+    if (shadow) elements.push(...candidates(shadow));
+  }
+  return elements;
+}
+
+/**
+ * The element's shadow root, open or closed. Closed roots are reachable only through the extension-only
+ * `dom` API, which throws for anything but an HTML element.
+ */
+function shadowRootOf(element: HTMLElement): ShadowRoot | null {
+  return element.shadowRoot ?? browser.dom?.openOrClosedShadowRoot(element) ?? null;
 }
