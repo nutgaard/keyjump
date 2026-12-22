@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-export const FIXTURE_PORT = 4317;
+export const FIXTURE_PORT = Number(process.env.FIXTURE_PORT ?? 4317);
 
 export default defineConfig({
   testDir: "./e2e",
