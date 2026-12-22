@@ -1,9 +1,10 @@
 import { expect, test as base, chromium, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
 
-const extensionPath = path.resolve(import.meta.dirname, "../.output/chrome-mv3");
+// The E2E build (`wxt build --mode e2e`), which exposes test hooks the production build leaves out.
+const extensionPath = path.resolve(import.meta.dirname, "../.output/chrome-mv3-e2e");
 
-/** Playwright test with the built extension (run `bun run build` first) loaded into Chromium. */
+/** Playwright test with the E2E build of the extension (`bun run test:e2e` builds it) loaded into Chromium. */
 export const test = base.extend<{ context: BrowserContext }>({
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext("", {

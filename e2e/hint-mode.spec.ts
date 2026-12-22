@@ -134,5 +134,5 @@ test.describe("Hint mode", () => {
 
 test("the extension loads with its fixed ID", async ({ page }) => {
   await page.goto("chrome-extension://daenhelkeagndnipkijfnajfimpdmmai/manifest.json");
-  await expect(page.locator("body")).toContainText('"name":"keyjump"');
+  expect(JSON.parse((await page.locator("body").textContent())!).name).toBe("keyjump");
 });
