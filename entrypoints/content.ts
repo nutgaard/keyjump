@@ -61,6 +61,7 @@ export default defineContentScript({
         if (excluded()) return;
         const input = {
           key: event.key,
+          code: event.code,
           ctrlKey: event.ctrlKey,
           altKey: event.altKey,
           metaKey: event.metaKey,
