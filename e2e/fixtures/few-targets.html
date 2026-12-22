@@ -1,0 +1,15 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>Few targets</title></head>
+  <body>
+    <p><a id="link" href="/landing.html">Go to landing page</a></p>
+    <p><button id="first" onclick="log('first')">First button</button></p>
+    <p><button id="second" onclick="log('second')">Second button</button></p>
+    <p>Clicked: <output id="log"></output></p>
+    <script>
+      function log(name) {
+        document.getElementById("log").textContent = name;
+      }
+    </script>
+  </body>
+</html>

@@ -4,3 +4,13 @@ apm_modules/
 
 # OS
 .DS_Store
+
+# Extension signing key (never commit)
+keys/
+
+# Build output
+node_modules/
+.output/
+.wxt/
+test-results/
+playwright-report/
