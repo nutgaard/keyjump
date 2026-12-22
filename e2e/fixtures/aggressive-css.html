@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Aggressive CSS</title>
+    <style>
+      /* A page whose global CSS tries hard to change or break anything injected into it. */
+      * { all: unset; }
+      head, style, script { display: none; }
+      div { display: none !important; }
+      * {
+        font-family: "Comic Sans MS", "Papyrus", fantasy !important;
+        font-size: 31px !important;
+        line-height: 3 !important;
+        letter-spacing: 4px !important;
+        color: lime !important;
+        background: magenta !important;
+        border-radius: 0 !important;
+        padding: 9px !important;
+        opacity: 0.9 !important;
+        text-transform: uppercase !important;
+      }
+      a, button { display: block; margin: 20px; }
+    </style>
+  </head>
+  <body>
+    <a id="link" href="/landing.html">Go to landing page</a>
+    <button id="first">First button</button>
+    <button id="second">Second button</button>
+  </body>
+</html>
