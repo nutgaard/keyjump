@@ -1,5 +1,12 @@
-import { expect, test as base, chromium, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { expect, test as base, chromium, type BrowserContext, type Locator, type Page, type Worker } from "@playwright/test";
 import path from "node:path";
+import type { WxtBrowser } from "wxt/browser";
+
+declare global {
+  /** The service worker's extension API, as seen from `worker.evaluate` in tests. */
+  // eslint-disable-next-line no-var
+  var chrome: WxtBrowser;
+}
 
 // The E2E build (`wxt build --mode e2e`), which exposes test hooks the production build leaves out.
 const extensionPath = path.resolve(import.meta.dirname, "../.output/chrome-mv3-e2e");
@@ -69,4 +76,34 @@ export async function pick(page: Page, target: Locator | Box): Promise<void> {
   await page.keyboard.type(String(number));
   if (await visibleHints(page).count()) await page.keyboard.press("Enter");
   await expect(visibleHints(page)).toHaveCount(0);
+}
+
+/** The extension's service worker. */
+export async function serviceWorker(context: BrowserContext): Promise<Worker> {
+  return context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
+}
+
+/** Opens the settings page in a new tab of `context`. */
+export async function openSettings(context: BrowserContext): Promise<Page> {
+  const extensionId = new URL((await serviceWorker(context)).url()).host;
+  const settings = await context.newPage();
+  await settings.goto(`chrome-extension://${extensionId}/options.html`);
+  return settings;
+}
+
+/**
+ * Settings reach open tabs asynchronously. Retries `probe` (which must be safe to repeat) until the
+ * tab behaves as the new settings say.
+ */
+export async function untilApplied(probe: () => Promise<void>): Promise<void> {
+  await expect(probe).toPass({ timeout: 5000 });
+}
+
+/** Every tab in the current window, in tab-strip order. */
+export async function tabs(context: BrowserContext): Promise<{ id: number; index: number; active: boolean }[]> {
+  const worker = await serviceWorker(context);
+  return worker.evaluate(async () => {
+    const all = await chrome.tabs.query({ currentWindow: true });
+    return all.map((t) => ({ id: t.id!, index: t.index, active: t.active }));
+  });
 }

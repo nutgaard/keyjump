@@ -1,13 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
-import { expect, hint, test, visibleHints } from "./extension";
-
-/** Opens the settings page in a new tab of `context`. */
-async function openSettings(context: BrowserContext): Promise<Page> {
-  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-  const settings = await context.newPage();
-  await settings.goto(`chrome-extension://${new URL(worker.url()).host}/options.html`);
-  return settings;
-}
+import { expect, hint, openSettings, test, untilApplied, visibleHints } from "./extension";
 
 type Look = { background: string; color: string; fontSize: number; width: number; height: number };
 
@@ -33,11 +25,6 @@ async function lookOnFreshTab(context: BrowserContext, scheme: "light" | "dark")
   const look = await hintLook(page);
   await page.close();
   return look;
-}
-
-/** Retries `probe` until settings reach the open tab, which happens asynchronously. */
-async function untilApplied(probe: () => Promise<void>): Promise<void> {
-  await expect(probe).toPass({ timeout: 5000 });
 }
 
 test.describe("Appearance settings", () => {
