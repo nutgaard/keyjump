@@ -1,0 +1,40 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Reading order</title>
+    <style>
+      body { margin: 0; font: 13px sans-serif; }
+      .layout {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        grid-template-areas: "header header" "sidebar main";
+      }
+      header { grid-area: header; height: 40px; }
+      main { grid-area: main; }
+      aside { grid-area: sidebar; }
+      button { display: block; margin: 4px 0; }
+      .cards { display: grid; grid-template-columns: repeat(2, 150px); gap: 4px; }
+      #card-a { order: 2; }
+      #card-b { order: 1; }
+    </style>
+  </head>
+  <body>
+    <!-- DOM order: main, sidebar, header. Visual order: header on top, sidebar left of main. -->
+    <div class="layout">
+      <main>
+        <button id="main-1">Main 1</button>
+        <button id="main-2">Main 2</button>
+        <div class="cards">
+          <button id="card-a">Card A (shown second)</button>
+          <button id="card-b">Card B (shown first)</button>
+        </div>
+      </main>
+      <aside>
+        <button id="side-1">Side 1</button>
+        <button id="side-2">Side 2</button>
+      </aside>
+      <header><button id="header">Header</button></header>
+    </div>
+  </body>
+</html>

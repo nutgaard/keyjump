@@ -1,3 +1,6 @@
+import { inReadingOrder } from "./reading-order";
+import { isVisible } from "./visibility";
+
 /** Key Jump's Targets: links, enabled form controls and contenteditable elements. */
 const KEY_JUMP_SELECTOR = [
   "a[href]",
@@ -63,9 +66,9 @@ function dropNested(targets: Target[]): Target[] {
   });
 }
 
-/** Returns the page's Targets in DOM order, including those inside shadow roots at any depth. */
+/** Returns the page's visible Targets in reading order, including those inside shadow roots at any depth. */
 export function collectTargets(root: ParentNode = document): Target[] {
-  return dropNested(candidates(root).filter(isTarget));
+  return inReadingOrder(dropNested(candidates(root).filter(isTarget)).filter(isVisible));
 }
 
 /** Every element under `root`, descending into open and closed shadow roots, in DOM order. */

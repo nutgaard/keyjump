@@ -74,11 +74,12 @@ test.describe("Hint look", () => {
     await page.goto("/edge-targets.html");
     await page.keyboard.press(",");
 
+    // Numbered in reading order: #middle (top 120px) comes before #left-edge (top 200px).
     await expectHintOnTargetCorner(page, 1, page.locator("#corner"));
-    await expectHintOnTargetCorner(page, 2, page.locator("#left-edge"));
-    await expectHintOnTargetCorner(page, 3, page.locator("#middle"));
+    await expectHintOnTargetCorner(page, 2, page.locator("#middle"));
+    await expectHintOnTargetCorner(page, 3, page.locator("#left-edge"));
     expect((await hint(page, 1).boundingBox())!.x).toBeGreaterThanOrEqual(0);
-    expect((await hint(page, 2).boundingBox())!.x).toBeGreaterThanOrEqual(0);
+    expect((await hint(page, 3).boundingBox())!.x).toBeGreaterThanOrEqual(0);
   });
 
   test("Hints follow the system light or dark color scheme", async ({ page }) => {

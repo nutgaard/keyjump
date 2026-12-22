@@ -18,6 +18,28 @@ export default defineContentScript({
       targets = [];
     };
 
+    // Collects Targets again and renumbers them, keeping the typed number.
+    let renumberQueued = false;
+    const renumber = () => {
+      renumberQueued = false;
+      if (state.kind !== "active") return;
+      targets = collectTargets();
+      renderer.show(targets);
+      renderer.filter(state.typed);
+    };
+    const queueRenumber = () => {
+      if (state.kind !== "active" || renumberQueued) return;
+      renumberQueued = true;
+      requestAnimationFrame(renumber);
+    };
+    // Capture phase so scrolling inside any scrollable element also renumbers.
+    window.addEventListener("scroll", queueRenumber, { capture: true, passive: true });
+    window.addEventListener("resize", queueRenumber);
+    window.addEventListener("popstate", queueRenumber);
+    window.addEventListener("hashchange", queueRenumber);
+    // Also catches pushState/replaceState, which fire no event the content script can see otherwise.
+    window.navigation?.addEventListener("currententrychange", queueRenumber);
+
     window.addEventListener(
       "keydown",
       (event) => {

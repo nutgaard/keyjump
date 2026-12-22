@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Visibility</title>
+    <style>
+      body { margin: 8px; font: 13px sans-serif; }
+      button { display: block; margin: 4px 0; }
+      .zero-clip { width: 0; height: 0; overflow: hidden; }
+      .zero-visible { height: 0; }
+      .spacer { height: 3000px; }
+    </style>
+  </head>
+  <body>
+    <!-- Visible Targets -->
+    <button id="visible">Visible</button>
+    <div class="zero-visible"><button id="zero-no-clip">In a zero-size box that does not clip</button></div>
+    <div style="height: 40px"></div>
+
+    <!-- Hidden Targets -->
+    <button id="display-none" style="display: none">display: none</button>
+    <div style="display: none"><button id="display-none-ancestor">Ancestor display: none</button></div>
+    <button id="visibility-hidden" style="visibility: hidden">visibility: hidden</button>
+    <div style="visibility: hidden"><button id="visibility-hidden-ancestor">Ancestor visibility: hidden</button></div>
+    <button id="opacity-zero" style="opacity: 0">opacity: 0</button>
+    <div style="opacity: 0"><button id="opacity-zero-ancestor">Ancestor opacity: 0</button></div>
+    <div class="zero-clip"><button id="zero-clip-ancestor">In a zero-size box that clips</button></div>
+
+    <div class="spacer"></div>
+    <button id="below-the-fold">Scrolled out of view</button>
+  </body>
+</html>
