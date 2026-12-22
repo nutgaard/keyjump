@@ -14,9 +14,9 @@ export default defineContentScript({
   main() {
     let state: State = initialState;
     let targets: Target[] = [];
-    const renderer = new HintRenderer();
     // Defaults until the stored settings arrive; changes apply live, without reloading the tab.
     let settings = defaultSettings;
+    const renderer = new HintRenderer(settings);
     const leaveHintMode = () => {
       renderer.clear();
       targets = [];
@@ -26,6 +26,7 @@ export default defineContentScript({
     const excluded = () => isExcluded(location.hostname, settings.excludedSites);
     watchSettings((next) => {
       settings = next;
+      renderer.setAppearance(settings);
       if (excluded() && state.kind === "active") {
         state = initialState;
         leaveHintMode();

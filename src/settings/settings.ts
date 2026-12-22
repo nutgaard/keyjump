@@ -19,10 +19,20 @@ export type Settings = {
   /** Ignore the Activation keys while typing in a text field, textarea or contenteditable. */
   ignoreWhileTyping: boolean;
 
+  // Appearance
+  /** Hint colours; Auto follows the system light or dark scheme. */
+  theme: Theme;
+  hintSize: HintSize;
+
   // Excluded sites
   /** Hostnames (normalised) where the Activation keys pass through to the page; each also covers its subdomains. */
   excludedSites: string[];
 };
+
+export const THEMES = ["auto", "light", "dark"] as const;
+export type Theme = (typeof THEMES)[number];
+export const HINT_SIZES = ["small", "medium", "large"] as const;
+export type HintSize = (typeof HINT_SIZES)[number];
 
 export const SETTINGS_KEY = "settings";
 
@@ -33,6 +43,10 @@ export const defaultSettings: Settings = {
   autoPick: true,
   newTabActive: true,
   ignoreWhileTyping: true,
+
+  // Appearance
+  theme: "auto",
+  hintSize: "medium",
 
   // Excluded sites
   excludedSites: [],
@@ -47,6 +61,10 @@ const readers: { [F in Field]: (value: unknown) => Settings[F] | undefined } = {
   autoPick: readBoolean,
   newTabActive: readBoolean,
   ignoreWhileTyping: readBoolean,
+
+  // Appearance
+  theme: readOneOf(THEMES),
+  hintSize: readOneOf(HINT_SIZES),
 
   // Excluded sites
   excludedSites: readSiteList,
@@ -74,6 +92,10 @@ function readKeyCombo(value: unknown): KeyCombo | undefined {
 
 function readBoolean(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
+}
+
+function readOneOf<T extends string>(choices: readonly T[]): (value: unknown) => T | undefined {
+  return (value) => (choices as readonly unknown[]).includes(value) ? (value as T) : undefined;
 }
 
 function readSiteList(value: unknown): string[] | undefined {
