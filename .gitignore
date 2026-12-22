@@ -1,0 +1,6 @@
+# APM dependencies
+apm_modules/
+.agents/plugins/
+
+# OS
+.DS_Store
