@@ -47,4 +47,50 @@ test.describe("Actions", () => {
     await page.keyboard.type("hello");
     await expect(page.locator("#text")).toHaveValue("hello");
   });
+
+  for (const selector of ["#select", "#range"]) {
+    test(`picking ${selector.slice(1)} focuses it`, async ({ page }) => {
+      await page.goto("/all-targets.html");
+      await pick(page, page.locator(selector));
+
+      await expect(page.locator(selector)).toBeFocused();
+    });
+  }
+
+  test("picking a widget that only listens on mousedown activates it", async ({ page }) => {
+    await page.goto("/all-targets.html");
+    await pick(page, page.locator("#mousedown-widget"));
+
+    await expect(page.locator("#log")).toHaveText("mousedown widget activated");
+  });
+
+  test("picking a widget that only listens on pointerdown activates it", async ({ page }) => {
+    await page.goto("/all-targets.html");
+    await pick(page, page.locator("#pointerdown-widget"));
+
+    await expect(page.locator("#log")).toHaveText("pointerdown widget activated");
+  });
+
+  test("picking a checkbox toggles it", async ({ page }) => {
+    await page.goto("/all-targets.html");
+    await pick(page, page.locator("#checkbox"));
+
+    await expect(page.locator("#checkbox")).toBeChecked();
+  });
+
+  test("the click sequence reaches the Target in order, inside its box", async ({ page }) => {
+    await page.goto("/all-targets.html");
+    const target = page.locator("#sequence-widget");
+    const box = (await target.boundingBox())!;
+    await pick(page, target);
+
+    const events: { type: string; x: number; y: number }[] = await page.evaluate(() => (window as any).sequenceEvents);
+    expect(events.map((e) => e.type)).toEqual(["pointerdown", "mousedown", "pointerup", "mouseup", "click"]);
+    for (const { x, y } of events) {
+      expect(x).toBeGreaterThan(box.x);
+      expect(x).toBeLessThan(box.x + box.width);
+      expect(y).toBeGreaterThan(box.y);
+      expect(y).toBeLessThan(box.y + box.height);
+    }
+  });
 });
