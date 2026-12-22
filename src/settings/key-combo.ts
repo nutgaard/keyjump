@@ -1,3 +1,5 @@
+import { comboKey } from "../hint-mode/combo-key";
+
 /** A key plus the exact modifier state it must be pressed with. Missing modifiers mean "not held". */
 export type KeyCombo = {
   key: string;
@@ -7,7 +9,7 @@ export type KeyCombo = {
   shiftKey?: boolean;
 };
 
-type KeyEventLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey">;
+type KeyEventLike = Pick<KeyboardEvent, "key" | "code" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey">;
 
 /** Keys that cannot be an Activation key: Tab (it moves focus), lone modifiers, and keys with no character. */
 const UNRECORDABLE = new Set([
@@ -30,8 +32,9 @@ const UNRECORDABLE = new Set([
 
 /** The combination a key press records as an Activation key, or undefined if that key is not recordable. */
 export function comboFromKeyEvent(event: KeyEventLike): KeyCombo | undefined {
-  if (UNRECORDABLE.has(event.key)) return undefined;
-  const combo: KeyCombo = { key: event.key };
+  const key = comboKey(event);
+  if (UNRECORDABLE.has(key)) return undefined;
+  const combo: KeyCombo = { key };
   if (event.ctrlKey) combo.ctrlKey = true;
   if (event.altKey) combo.altKey = true;
   if (event.shiftKey) combo.shiftKey = true;
@@ -49,11 +52,13 @@ const MODIFIER_NAMES: Record<Platform, Record<"ctrlKey" | "altKey" | "shiftKey" 
 
 const ORDER = ["ctrlKey", "altKey", "shiftKey", "metaKey"] as const;
 
-/** A combination as the user reads it, with the platform's modifier names, e.g. "Option + j" on macOS. */
+/** A combination as the user reads it, with the platform's modifier names, e.g. "Option + J" on macOS. */
 export function formatCombo(combo: KeyCombo, platform: Platform): string {
   const names = MODIFIER_NAMES[platform];
   const parts = ORDER.filter((m) => combo[m]).map((m) => names[m]);
-  parts.push(combo.key === " " ? "Space" : combo.key);
+  // With Ctrl, Alt or Meta the key is a physical key, named like the keycap: "J", not "j".
+  const keycap = combo.ctrlKey || combo.altKey || combo.metaKey ? combo.key.toUpperCase() : combo.key;
+  parts.push(combo.key === " " ? "Space" : keycap);
   return parts.join(" + ");
 }
 

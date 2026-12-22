@@ -73,4 +73,22 @@ describe("readSettings", () => {
     const stored = { excludedSites: ["Google.com", "https://figma.com/file", 7, "not a host", "google.com"] };
     expect(readSettings(stored).excludedSites).toEqual(["google.com", "figma.com"]);
   });
+
+  it("keeps an old Alt+J recorded on Windows or Linux, which still matches on every platform", () => {
+    const stored = { activationKey: { key: "j", altKey: true }, newTabActivationKey: { key: ",", ctrlKey: true } };
+    expect(readSettings(stored).activationKey).toEqual({ key: "j", altKey: true });
+    expect(readSettings(stored).newTabActivationKey).toEqual({ key: ",", ctrlKey: true });
+  });
+
+  it.each([
+    { name: "macOS Option+J", combo: { key: "∆", altKey: true } },
+    { name: "Ctrl+Shift+J", combo: { key: "J", ctrlKey: true, shiftKey: true } },
+    { name: "Ctrl+Shift+1", combo: { key: "!", ctrlKey: true, shiftKey: true } },
+  ])("replaces an old $name, recorded by the character it typed and now never matching, with the default", ({ combo }) => {
+    expect(readSettings({ activationKey: combo, newTabActivationKey: combo })).toEqual(defaultSettings);
+  });
+
+  it("keeps plain keys whatever character they are", () => {
+    expect(readSettings({ activationKey: { key: "ø" } }).activationKey).toEqual({ key: "ø" });
+  });
 });

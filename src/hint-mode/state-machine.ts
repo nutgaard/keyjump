@@ -1,8 +1,11 @@
 import type { KeyCombo } from "../settings/key-combo";
 import { defaultSettings, type Settings } from "../settings/settings";
+import { comboKey } from "./combo-key";
 
 /** A key press as the state machine sees it. */
 export type KeyInput = KeyCombo & {
+  /** The physical key (`KeyboardEvent.code`); Activation keys with Ctrl, Alt or Meta are matched on it. */
+  code?: string;
   /** True for auto-repeated keydowns while a key is held. */
   repeat?: boolean;
   /** True when focus is in a typeable element (text-like input, editable textarea, contenteditable). */
@@ -11,8 +14,8 @@ export type KeyInput = KeyCombo & {
 
 /** A keydown as the state machine sees it, with whether focus is in a typeable element. */
 export function toKeyInput(event: KeyboardEvent, inTypeable: boolean): KeyInput {
-  const { key, ctrlKey, altKey, metaKey, shiftKey, repeat } = event;
-  return { key, ctrlKey, altKey, metaKey, shiftKey, repeat, inTypeable };
+  const { key, code, ctrlKey, altKey, metaKey, shiftKey, repeat } = event;
+  return { key, code, ctrlKey, altKey, metaKey, shiftKey, repeat, inTypeable };
 }
 
 /** The Hint mode variant: in "new-tab", entered with the New-tab activation key, picked links open in a new tab. */
@@ -36,7 +39,7 @@ export const initialState: State = { kind: "inactive" };
 const MODIFIERS = ["ctrlKey", "altKey", "metaKey", "shiftKey"] as const;
 
 function matchesCombo(input: KeyInput, combo: KeyCombo): boolean {
-  return input.key === combo.key && MODIFIERS.every((m) => Boolean(input[m]) === Boolean(combo[m]));
+  return comboKey(input) === combo.key && MODIFIERS.every((m) => Boolean(input[m]) === Boolean(combo[m]));
 }
 
 /** The variant whose Activation key this input is, if any. Activation keys are ignored while typing. */

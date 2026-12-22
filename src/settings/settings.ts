@@ -1,4 +1,5 @@
 import { normaliseSite } from "../excluded-sites/matcher";
+import { isModifiedComboKey } from "../hint-mode/combo-key";
 import type { KeyCombo } from "./key-combo";
 
 /**
@@ -87,6 +88,8 @@ function readKeyCombo(value: unknown): KeyCombo | undefined {
   if (!isRecord(value) || typeof value.key !== "string" || value.key === "") return undefined;
   const combo: KeyCombo = { key: value.key };
   for (const modifier of MODIFIERS) if (value[modifier] === true) combo[modifier] = true;
+  // Recorded with Ctrl, Alt or Meta by the character typed (before ADR-0002): it can never match again.
+  if ((combo.ctrlKey || combo.altKey || combo.metaKey) && !isModifiedComboKey(combo.key)) return undefined;
   return combo;
 }
 

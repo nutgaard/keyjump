@@ -73,24 +73,36 @@ test.describe("Settings", () => {
     await expect(page.locator("#log")).toHaveText("");
   });
 
-  test("recording Alt+j activates on Alt+j only, not plain j", async ({ context, page }) => {
-    await page.goto("/few-targets.html");
-    const settings = await openSettings(context);
+  for (const { combo, shown } of [
+    { combo: "Alt+j", shown: /^(Alt|Option) \+ J$/ },
+    { combo: "Control+j", shown: /^(Ctrl|Control) \+ J$/ },
+    { combo: "Meta+j", shown: /^(Command|Windows|Super) \+ J$/ },
+  ]) {
+    test(`recording ${combo} activates on ${combo} only, not plain j`, async ({ context, page }) => {
+      await page.goto("/few-targets.html");
+      const settings = await openSettings(context);
 
-    await recordKey(settings, "Activation key", "Alt+j");
-    await expect(settings.getByRole("button", { name: "Activation key", exact: true })).toHaveText(/^(Alt|Option) \+ j$/i);
+      await recordKey(settings, "Activation key", combo);
+      await expect(settings.getByRole("button", { name: "Activation key", exact: true })).toHaveText(shown);
+      await expect.poll(async () => (await storedSettings(context))?.activationKey).toMatchObject({ key: "j" });
 
-    await untilApplied(async () => {
-      await page.keyboard.press("Alt+j");
-      await expect(visibleHints(page)).toHaveCount(3, { timeout: 500 });
+      await page.bringToFront();
+      await untilApplied(async () => {
+        await page.keyboard.press(combo);
+        await expect(visibleHints(page)).toHaveCount(3, { timeout: 500 });
+      });
+      await page.keyboard.press("Escape");
+
+      await page.keyboard.press("j");
+      await page.keyboard.press("3");
+      await expect(visibleHints(page)).toHaveCount(0);
+      await expect(page.locator("#log")).toHaveText("");
+
+      // The default `,` no longer activates either.
+      await page.keyboard.press(",");
+      await expect(visibleHints(page)).toHaveCount(0);
     });
-    await page.keyboard.press("Escape");
-
-    await page.keyboard.press("j");
-    await page.keyboard.press("3");
-    await expect(visibleHints(page)).toHaveCount(0);
-    await expect(page.locator("#log")).toHaveText("");
-  });
+  }
 
   test("Tab is not recordable and leaves the key unchanged", async ({ context }) => {
     const settings = await openSettings(context);

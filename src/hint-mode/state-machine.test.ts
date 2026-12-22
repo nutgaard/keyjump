@@ -319,3 +319,35 @@ describe("Hint mode state machine: Enter never Picks a missing Hint", () => {
     expect(handleKey(state, input("Enter"), 3)).toEqual({ state, handled: true });
   });
 });
+
+describe("Activation keys with modifiers", () => {
+  const altJ: HintModeSettings = { ...defaultSettings, activationKey: { key: "j", altKey: true } };
+  const enters = (event: Partial<KeyInput>, options: HintModeSettings) =>
+    handleKey(initialState, { key: "", ...event }, 3, options).command?.type === "show-hints";
+
+  it.each([
+    { name: "Windows/Linux Alt+J", event: { key: "j", code: "KeyJ", altKey: true } },
+    { name: "macOS Option+J", event: { key: "∆", code: "KeyJ", altKey: true } },
+  ])("a recorded Alt+J matches $name", ({ event }) => {
+    expect(enters(event, altJ)).toBe(true);
+  });
+
+  it.each([
+    { name: "Ctrl+J", combo: { key: "j", ctrlKey: true }, event: { key: "j", code: "KeyJ", ctrlKey: true } },
+    { name: "Command+J", combo: { key: "j", metaKey: true }, event: { key: "j", code: "KeyJ", metaKey: true } },
+    { name: "Alt+1 on macOS", combo: { key: "1", altKey: true }, event: { key: "¡", code: "Digit1", altKey: true } },
+    { name: "Ctrl+,", combo: { key: ",", ctrlKey: true }, event: { key: ",", code: "Comma", ctrlKey: true } },
+  ])("a recorded $name matches", ({ combo, event }) => {
+    expect(enters(event, { ...defaultSettings, activationKey: combo })).toBe(true);
+  });
+
+  it("a plain `,` matches the key that types a comma, whatever its code", () => {
+    expect(enters({ key: ",", code: "Comma" }, defaultSettings)).toBe(true);
+    expect(enters({ key: ",", code: "KeyM" }, defaultSettings)).toBe(true);
+  });
+
+  it("Alt+J does not match plain J or another letter with Alt", () => {
+    expect(enters({ key: "j", code: "KeyJ" }, altJ)).toBe(false);
+    expect(enters({ key: "j", code: "KeyK", altKey: true }, altJ)).toBe(false);
+  });
+});
