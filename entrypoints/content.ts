@@ -48,7 +48,9 @@ export default defineContentScript({
             break;
           case "pick": {
             const target = targets[result.command.hint - 1];
-            leaveHintMode();
+            if (target) renderer.highlight(target);
+            else renderer.clear();
+            targets = [];
             if (target) performAction(target, { newTab: result.command.newTab });
             break;
           }
