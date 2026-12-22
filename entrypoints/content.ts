@@ -36,7 +36,7 @@ export default defineContentScript({
           case "pick": {
             const target = targets[result.command.hint - 1];
             leaveHintMode();
-            if (target) performAction(target);
+            if (target) performAction(target, { newTab: result.command.newTab });
             break;
           }
           case "exit":
