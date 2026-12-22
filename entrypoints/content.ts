@@ -13,11 +13,12 @@ export default defineContentScript({
   main() {
     let state: State = initialState;
     let targets: Target[] = [];
-    const renderer = new HintRenderer();
     // Defaults until the stored settings arrive; changes apply live, without reloading the tab.
     let settings = defaultSettings;
+    const renderer = new HintRenderer(settings);
     watchSettings((next) => {
       settings = next;
+      renderer.setAppearance(settings);
     });
 
     const leaveHintMode = () => {

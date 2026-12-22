@@ -10,6 +10,8 @@ describe("readSettings", () => {
       autoPick: true,
       newTabActive: true,
       ignoreWhileTyping: true,
+      theme: "auto",
+      hintSize: "medium",
     });
     expect(readSettings(undefined)).toEqual(defaultSettings);
   });
@@ -22,6 +24,8 @@ describe("readSettings", () => {
       autoPick: false,
       newTabActive: false,
       ignoreWhileTyping: false,
+      theme: "dark",
+      hintSize: "large",
     };
     expect(readSettings(stored)).toEqual(stored);
   });
@@ -46,6 +50,8 @@ describe("readSettings", () => {
       newTabActivationKey: "x",
       autoPick: "yes",
       newTabActive: null,
+      theme: "purple",
+      hintSize: 3,
       somethingElse: 42,
     };
     expect(readSettings(stored)).toEqual(defaultSettings);
