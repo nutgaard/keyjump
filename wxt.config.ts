@@ -3,6 +3,7 @@ import { defineConfig } from "wxt";
 export default defineConfig({
   manifest: {
     name: "keyjump",
+    permissions: ["storage"],
     description: "Keyboard navigation: press , and type the number of a Hint to click it.",
     // Public half of keys/keyjump.pem (not committed). It pins the extension ID to
     // daenhelkeagndnipkijfnajfimpdmmai on every machine that loads the unpacked build.

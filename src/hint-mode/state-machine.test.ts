@@ -151,6 +151,33 @@ describe("Hint mode state machine", () => {
     );
   });
 
+  describe("with automatic picking off", () => {
+    const options: Options = { ...defaultOptions, autoPick: false };
+
+    it.each([
+      { hintCount: 9, keys: ["3"], typed: "3" },
+      { hintCount: 15, keys: ["1", "2"], typed: "12" },
+    ])("with $hintCount Hints, typing $keys only filters", ({ hintCount, keys, typed }) => {
+      expect(press([",", ...keys], hintCount, options)).toEqual({
+        state: active(typed),
+        command: { type: "filter", typed },
+        handled: true,
+      });
+    });
+
+    it("Enter Picks the typed number", () => {
+      expect(press([",", "3", "Enter"], 9, options)).toEqual({
+        state: initialState,
+        command: { type: "pick", hint: 3, newTab: false },
+        handled: true,
+      });
+    });
+
+    it("still ignores digits that match no Hint", () => {
+      expect(press([",", "3", "1"], 9, options)).toEqual({ state: active("3"), handled: true });
+    });
+  });
+
   describe("auto-repeated keys", () => {
     it("an auto-repeated Activation key does not activate", () => {
       expect(press([{ key: ",", repeat: true }], 15)).toEqual({ state: initialState, handled: false });

@@ -23,9 +23,18 @@ export type KeyCombo = {
 /** The Hint mode variant: in "new-tab", picked links open in a new tab. */
 export type Mode = "normal" | "new-tab";
 
-export type Options = { activationKey: KeyCombo; newTabActivationKey: KeyCombo };
+export type Options = {
+  activationKey: KeyCombo;
+  newTabActivationKey: KeyCombo;
+  /** Pick as soon as the typed number cannot grow into another Hint's number. Off: only Enter Picks. */
+  autoPick: boolean;
+};
 
-export const defaultOptions: Options = { activationKey: { key: "," }, newTabActivationKey: { key: "." } };
+export const defaultOptions: Options = {
+  activationKey: { key: "," },
+  newTabActivationKey: { key: "." },
+  autoPick: true,
+};
 
 export type State = { kind: "inactive" } | { kind: "active"; mode: Mode; typed: string };
 
@@ -89,7 +98,7 @@ export function handleKey(
     // A number with no leading zero that is at most hintCount is itself a Hint's number;
     // anything else can only grow larger, so it matches no Hint.
     if (typed.startsWith("0") || typedNumber > hintCount) return ignore(state);
-    if (hintCount < typedNumber * 10) {
+    if (options.autoPick && hintCount < typedNumber * 10) {
       return { state: initialState, command: pick(state, typedNumber), handled: true };
     }
     return { state: { ...state, typed }, command: { type: "filter", typed }, handled: true };
