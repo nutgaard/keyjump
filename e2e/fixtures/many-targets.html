@@ -1,0 +1,20 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>Many targets</title></head>
+  <body>
+    <p>Clicked: <output id="log"></output></p>
+    <div id="buttons"></div>
+    <script>
+      const container = document.getElementById("buttons");
+      for (let i = 1; i <= 15; i++) {
+        const button = document.createElement("button");
+        button.textContent = `Button ${i}`;
+        button.style.display = "block";
+        button.addEventListener("click", () => {
+          document.getElementById("log").textContent = `Button ${i}`;
+        });
+        container.append(button);
+      }
+    </script>
+  </body>
+</html>
