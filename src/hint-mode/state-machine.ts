@@ -1,6 +1,10 @@
+import { comboKey } from "./combo-key";
+
 /** A key press as the state machine sees it. Structurally compatible with `KeyboardEvent`. */
 export type KeyInput = {
   key: string;
+  /** The physical key (`KeyboardEvent.code`); Activation keys with Ctrl, Alt or Meta are matched on it. */
+  code?: string;
   ctrlKey?: boolean;
   altKey?: boolean;
   metaKey?: boolean;
@@ -51,7 +55,7 @@ export const initialState: State = { kind: "inactive" };
 const MODIFIERS = ["ctrlKey", "altKey", "metaKey", "shiftKey"] as const;
 
 function matchesCombo(input: KeyInput, combo: KeyCombo): boolean {
-  return input.key === combo.key && MODIFIERS.every((m) => Boolean(input[m]) === Boolean(combo[m]));
+  return comboKey(input) === combo.key && MODIFIERS.every((m) => Boolean(input[m]) === Boolean(combo[m]));
 }
 
 /** The variant whose Activation key this input is, if any. Activation keys are ignored while typing. */
