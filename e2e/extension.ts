@@ -20,19 +20,22 @@ export const test = base.extend<{ context: BrowserContext }>({
 
 export { expect };
 
-/** The Hints currently visible on the page. */
+/** The Hints currently shown on the page and not faded out by typing. */
 export function visibleHints(page: Page): Locator {
-  return page.locator("[data-keyjump-hints]").locator("div:visible");
+  return page.locator("[data-keyjump-hints]").locator(".hint:not(.faded):visible");
 }
 
-/** The visible Hint with the given number. */
+/** The Hint with the given number. */
 export function hint(page: Page, number: number): Locator {
   return page.locator("[data-keyjump-hints]").getByText(String(number), { exact: true });
 }
 
+/** A Target's position on the page, for Targets Playwright can't locate (e.g. inside closed shadow roots). */
+export type Box = { x: number; y: number };
+
 /** The number of the visible Hint drawn over the top-left corner of `target`. */
-export async function hintNumberFor(page: Page, target: Locator): Promise<number> {
-  const targetBox = (await target.boundingBox())!;
+export async function hintNumberFor(page: Page, target: Locator | Box): Promise<number> {
+  const targetBox = "boundingBox" in target ? (await target.boundingBox())! : target;
   const hints = visibleHints(page);
   for (let i = 0; i < (await hints.count()); i++) {
     const box = (await hints.nth(i).boundingBox())!;
@@ -44,7 +47,7 @@ export async function hintNumberFor(page: Page, target: Locator): Promise<number
 }
 
 /** Enters Hint mode and Picks the Hint over `target` (typing its number, then Enter if it could still grow). */
-export async function pick(page: Page, target: Locator): Promise<void> {
+export async function pick(page: Page, target: Locator | Box): Promise<void> {
   await page.keyboard.press(",");
   await expect(visibleHints(page).first()).toBeVisible();
   const number = await hintNumberFor(page, target);

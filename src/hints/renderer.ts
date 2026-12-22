@@ -1,24 +1,63 @@
+import type { Target } from "@/src/targets/collect";
+
+const HIGHLIGHT_MS = 250;
+
+// `!important` inside a shadow root beats even `!important` page rules on the host,
+// and resetting the host to initial values stops page styles from being inherited.
 const STYLE = `
-  :host { all: initial; }
+  :host { all: initial !important; }
   .hint {
+    all: initial;
     position: fixed;
     z-index: 2147483647;
-    padding: 1px 4px;
-    font: bold 12px/1.2 ui-monospace, monospace;
-    color: #fff;
-    background: #1f2937;
-    border-radius: 3px;
+    box-sizing: border-box;
+    min-width: 18px;
+    padding: 2px 5px;
+    font: 600 12px/14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+    color: #1c1917;
+    background: #fef9c3;
+    border: 1px solid rgba(120, 113, 108, 0.45);
+    border-radius: 6px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
     pointer-events: none;
+    transition: opacity 120ms ease-out;
   }
-  .hint[hidden] { display: none; }
+  .hint.faded { opacity: 0.3; }
+  .highlight {
+    all: initial;
+    position: fixed;
+    z-index: 2147483647;
+    box-sizing: border-box;
+    border: 2px solid #f59e0b;
+    border-radius: 4px;
+    background: rgba(245, 158, 11, 0.2);
+    pointer-events: none;
+    animation: keyjump-flash ${HIGHLIGHT_MS}ms ease-out forwards;
+  }
+  @keyframes keyjump-flash {
+    from { opacity: 1; }
+    to { opacity: 0; }
+  }
+  @media (prefers-color-scheme: dark) {
+    .hint {
+      color: #f5f5f4;
+      background: #292524;
+      border-color: rgba(214, 211, 209, 0.35);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+  }
 `;
 
 /** Draws Hints over their Targets in one host element whose shadow root isolates them from page CSS. */
 export class HintRenderer {
   private host: HTMLElement | undefined;
   private hints: { number: string; el: HTMLElement }[] = [];
+  private highlightTimer: ReturnType<typeof setTimeout> | undefined;
 
-  show(targets: HTMLElement[]): void {
+  show(targets: Target[]): void {
     this.clear();
     const host = document.createElement("keyjump-hints");
     host.setAttribute("data-keyjump-hints", "");
@@ -44,10 +83,30 @@ export class HintRenderer {
   }
 
   filter(typed: string): void {
-    for (const { number, el } of this.hints) el.hidden = !number.startsWith(typed);
+    for (const { number, el } of this.hints) el.classList.toggle("faded", !number.startsWith(typed));
+  }
+
+  /** Replaces the Hints with a brief highlight over the picked Target, then removes the overlay. */
+  highlight(target: Target): void {
+    const host = this.host;
+    if (!host?.shadowRoot) return;
+    for (const { el } of this.hints) el.remove();
+    this.hints = [];
+
+    const rect = target.getBoundingClientRect();
+    const el = document.createElement("div");
+    el.className = "highlight";
+    el.style.left = `${rect.left}px`;
+    el.style.top = `${rect.top}px`;
+    el.style.width = `${rect.width}px`;
+    el.style.height = `${rect.height}px`;
+    host.shadowRoot.append(el);
+    this.highlightTimer = setTimeout(() => this.clear(), HIGHLIGHT_MS);
   }
 
   clear(): void {
+    clearTimeout(this.highlightTimer);
+    this.highlightTimer = undefined;
     this.host?.remove();
     this.host = undefined;
     this.hints = [];

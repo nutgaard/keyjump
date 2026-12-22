@@ -1,4 +1,5 @@
 import type { OpenInNewTabMessage } from "@/src/messages/open-in-new-tab";
+import type { Target } from "@/src/targets/collect";
 
 export type ActionOptions = { newTab: boolean };
 
@@ -6,13 +7,17 @@ export type ActionOptions = { newTab: boolean };
 const CLICKED_INPUT_TYPES = new Set(["checkbox", "radio", "button", "submit", "reset", "image", "file", "color"]);
 
 /** Whether picking `target` focuses it (text-like inputs, textareas, contenteditable, selects, range inputs). */
-function isFocusTarget(target: HTMLElement): boolean {
+function isFocusTarget(target: Target): boolean {
   if (target instanceof HTMLInputElement) return !CLICKED_INPUT_TYPES.has(target.type);
-  return target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement || target.isContentEditable;
+  return (
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement ||
+    (target instanceof HTMLElement && target.isContentEditable)
+  );
 }
 
 /** Dispatches the event sequence of a real click at the Target's centre. */
-function click(target: HTMLElement): void {
+function click(target: Target): void {
   const rect = target.getBoundingClientRect();
   const init = {
     bubbles: true,
@@ -38,12 +43,20 @@ function click(target: HTMLElement): void {
  * Performs a Target's Action. In the new-tab variant a link is opened in a new tab by the
  * service worker; otherwise form fields are focused and everything else is clicked.
  */
-export function performAction(target: HTMLElement, { newTab }: ActionOptions): void {
-  if (newTab && target instanceof HTMLAnchorElement && target.href) {
-    const message: OpenInNewTabMessage = { type: "open-in-new-tab", url: target.href };
+export function performAction(target: Target, { newTab }: ActionOptions): void {
+  const url = linkUrl(target);
+  if (newTab && url) {
+    const message: OpenInNewTabMessage = { type: "open-in-new-tab", url };
     void browser.runtime.sendMessage(message);
     return;
   }
   if (isFocusTarget(target)) target.focus();
   else click(target);
+}
+
+/** The absolute URL a link Target points to, HTML or SVG; undefined for anything else. */
+function linkUrl(target: Target): string | undefined {
+  if (target instanceof HTMLAnchorElement) return target.href || undefined;
+  if (target instanceof SVGAElement && target.href.baseVal) return new URL(target.href.baseVal, document.baseURI).href;
+  return undefined;
 }

@@ -4,7 +4,7 @@ import { handleKey, initialState, type State } from "@/src/hint-mode/state-machi
 import { isTypingInFocusedElement } from "@/src/focus/typeable";
 import { defaultSettings } from "@/src/settings/settings";
 import { watchSettings } from "@/src/settings/storage";
-import { collectTargets } from "@/src/targets/collect";
+import { collectTargets, type Target } from "@/src/targets/collect";
 
 export default defineContentScript({
   matches: ["http://*/*", "https://*/*"],
@@ -12,7 +12,7 @@ export default defineContentScript({
   runAt: "document_start",
   main() {
     let state: State = initialState;
-    let targets: HTMLElement[] = [];
+    let targets: Target[] = [];
     const renderer = new HintRenderer();
     // Defaults until the stored settings arrive; changes apply live, without reloading the tab.
     let settings = defaultSettings;
@@ -54,7 +54,9 @@ export default defineContentScript({
             break;
           case "pick": {
             const target = targets[result.command.hint - 1];
-            leaveHintMode();
+            if (target) renderer.highlight(target);
+            else renderer.clear();
+            targets = [];
             if (target) performAction(target, { newTab: result.command.newTab });
             break;
           }

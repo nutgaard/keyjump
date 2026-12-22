@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>Shadow DOM</title></head>
+  <body>
+    <p>Open shadow root: <span id="open-host"></span></p>
+    <p>Closed shadow root: <span id="closed-host"></span></p>
+    <p>Closed shadow root nested in an open one: <span id="nested-host"></span></p>
+    <p>Non-HTML elements are walked too: <svg width="10" height="10"><circle cx="5" cy="5" r="5" /></svg></p>
+    <p>
+      SVG link:
+      <svg width="80" height="20"><a id="svg-link" href="/landing.html"><text x="0" y="15">svg link</text></a></svg>
+    </p>
+    <p>Clicked: <output id="log"></output></p>
+    <script>
+      function log(name) {
+        document.getElementById("log").textContent = name;
+      }
+
+      /** Fills `root` with a link and a button whose ids start with `prefix`. */
+      function fill(root, prefix) {
+        root.innerHTML = `
+          <a id="${prefix}-link" href="/landing.html">${prefix} link</a>
+          <button id="${prefix}-button">${prefix} button</button>`;
+        root.getElementById(`${prefix}-button`).addEventListener("click", () => log(`${prefix} button`));
+      }
+
+      fill(document.getElementById("open-host").attachShadow({ mode: "open" }), "open");
+
+      // Closed roots are invisible to page code and to Playwright, so expose them for the tests.
+      const closed = document.getElementById("closed-host").attachShadow({ mode: "closed" });
+      fill(closed, "closed");
+
+      const outer = document.getElementById("nested-host").attachShadow({ mode: "open" });
+      outer.innerHTML = `<span id="inner-host"></span>`;
+      const inner = outer.getElementById("inner-host").attachShadow({ mode: "closed" });
+      inner.innerHTML = `<button id="nested-button">nested button</button>`;
+      inner.getElementById("nested-button").addEventListener("click", () => log("nested button"));
+
+      window.closedRoots = { closed, nested: inner };
+    </script>
+  </body>
+</html>
