@@ -1,0 +1,41 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Nested Targets</title>
+    <style>
+      body { margin: 8px; font: 13px sans-serif; }
+      #card { cursor: pointer; width: 300px; padding: 12px; border: 1px solid #999; }
+      #card a, #card button { display: block; margin: 6px 0; }
+      #pointer-contents { display: contents; cursor: pointer; }
+      #onclick-contents { display: contents; }
+    </style>
+  </head>
+  <body>
+    <!-- A clickable card (cursor: pointer) holding a link and a button. Its text inherits the pointer cursor. -->
+    <div id="card">
+      <p id="card-text">Card text</p>
+      <a id="card-link" href="/landing.html">Card link</a>
+      <button id="card-button">Card button</button>
+    </div>
+
+    <!-- A wrapper with no box of its own, so it is not visible; its contents are. -->
+    <div id="onclick-contents" onclick="">
+      <button id="contents-button">Button in a display: contents wrapper</button>
+    </div>
+
+    <!-- The span only inherits the pointer cursor from a wrapper with no box: not a Target. -->
+    <div id="pointer-contents"><span id="inherits-pointer">Inherits cursor: pointer</span></div>
+
+    <p>Log: <output id="log"></output></p>
+    <script>
+      const log = document.getElementById("log");
+      for (const id of ["card", "card-button", "contents-button"]) {
+        document.getElementById(id).addEventListener("click", (event) => {
+          if (event.currentTarget === event.target || id !== "card") log.textContent = `${id} activated`;
+          event.stopPropagation();
+        });
+      }
+    </script>
+  </body>
+</html>

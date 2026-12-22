@@ -1,0 +1,14 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>Iframe</title></head>
+  <body>
+    <p><button id="page-button" onclick="log('page button')">Page button</button></p>
+    <p>Clicked: <output id="log"></output></p>
+    <iframe id="frame" src="/few-targets.html" width="600" height="300"></iframe>
+    <script>
+      function log(name) {
+        document.getElementById("log").textContent = name;
+      }
+    </script>
+  </body>
+</html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>All targets</title>
+    <style>
+      body { margin: 8px; font: 13px sans-serif; }
+      .row { display: block; margin: 2px 0; }
+      textarea { height: 20px; }
+      #editable, #not-editable { width: 200px; border: 1px solid #999; }
+      #mousedown-widget, #pointerdown-widget, #sequence-widget {
+        display: inline-block; width: 120px; height: 20px; border: 1px solid #999;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Targets -->
+    <a class="row" id="link" href="#linked">A link</a>
+    <span class="row"><input id="text" type="text" /></span>
+    <span class="row"><input id="checkbox" type="checkbox" /></span>
+    <span class="row"><input id="range" type="range" /></span>
+    <span class="row"><textarea id="textarea"></textarea></span>
+    <span class="row"><select id="select"><option>One</option><option>Two</option></select></span>
+    <span class="row"><button id="button">A button</button></span>
+    <div class="row" id="editable" contenteditable="true">Editable</div>
+    <span class="row"><button id="mousedown-widget">mousedown only</button></span>
+    <span class="row"><button id="pointerdown-widget">pointerdown only</button></span>
+    <span class="row"><button id="sequence-widget">sequence</button></span>
+
+    <!-- Not Targets -->
+    <a class="row" id="no-href">A link without href</a>
+    <span class="row"><input id="hidden" type="hidden" /></span>
+    <span class="row"><input id="disabled-text" type="text" disabled /></span>
+    <span class="row"><textarea id="disabled-textarea" disabled></textarea></span>
+    <span class="row"><select id="disabled-select" disabled><option>One</option></select></span>
+    <span class="row"><button id="disabled-button" disabled>Disabled button</button></span>
+    <div class="row" id="not-editable" contenteditable="false">Not editable</div>
+
+    <p>Log: <output id="log"></output></p>
+    <script>
+      const log = document.getElementById("log");
+      document.getElementById("mousedown-widget").addEventListener("mousedown", () => {
+        log.textContent = "mousedown widget activated";
+      });
+      document.getElementById("pointerdown-widget").addEventListener("pointerdown", () => {
+        log.textContent = "pointerdown widget activated";
+      });
+      const sequence = document.getElementById("sequence-widget");
+      window.sequenceEvents = [];
+      for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
+        sequence.addEventListener(type, (event) => {
+          window.sequenceEvents.push({ type, x: event.clientX, y: event.clientY });
+        });
+      }
+    </script>
+  </body>
+</html>

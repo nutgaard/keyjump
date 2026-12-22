@@ -3,6 +3,10 @@ import { defineConfig } from "wxt";
 export default defineConfig({
   manifest: {
     name: "keyjump",
+    // `tabs`: the toolbar badge reads the active tab's URL to show whether its site is excluded.
+    permissions: ["storage", "tabs"],
+    // No popup: clicking the toolbar icon toggles the current site as an Excluded site.
+    action: { default_title: "keyjump" },
     description: "Keyboard navigation: press , and type the number of a Hint to click it.",
     // Public half of keys/keyjump.pem (not committed). It pins the extension ID to
     // daenhelkeagndnipkijfnajfimpdmmai on every machine that loads the unpacked build.

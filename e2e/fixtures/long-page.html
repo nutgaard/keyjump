@@ -1,0 +1,35 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Long page</title>
+    <style>
+      body { margin: 0; font: 13px sans-serif; }
+      #log-bar { position: fixed; right: 8px; bottom: 8px; }
+      .row { display: flex; gap: 8px; height: 50px; align-items: flex-start; padding-left: 8px; }
+      button { width: 120px; }
+    </style>
+  </head>
+  <body>
+    <!-- 100 rows of 3 buttons, 50px apart: row r (from 0) starts at y = 50 * r. -->
+    <div id="rows"></div>
+    <p id="log-bar">Clicked: <output id="log"></output></p>
+    <script>
+      const rows = document.getElementById("rows");
+      for (let r = 0; r < 100; r++) {
+        const row = document.createElement("div");
+        row.className = "row";
+        for (let c = 0; c < 3; c++) {
+          const button = document.createElement("button");
+          button.id = `r${r}c${c}`;
+          button.textContent = `Row ${r} col ${c}`;
+          button.addEventListener("click", () => {
+            document.getElementById("log").textContent = button.id;
+          });
+          row.append(button);
+        }
+        rows.append(row);
+      }
+    </script>
+  </body>
+</html>

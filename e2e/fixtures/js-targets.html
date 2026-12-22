@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Targets clickable only through JavaScript</title>
+    <style>
+      body { margin: 8px; font: 13px sans-serif; }
+      .row { display: block; width: 200px; margin: 4px 0; border: 1px solid #999; }
+      #pointer { cursor: pointer; }
+      #icon-button { padding: 6px; }
+      #icon { display: inline-block; width: 12px; height: 12px; background: #333; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <!-- Targets -->
+    <div class="row" id="role-button" role="button">div role=button</div>
+    <span class="row" id="tabindex-zero" tabindex="0">span tabindex=0</span>
+    <div class="row" id="onclick" onclick="log.textContent = 'onclick activated'">onclick attribute</div>
+    <div class="row" id="pointer">cursor: pointer</div>
+    <button class="row" id="icon-button"><span id="icon"></span> button with icon</button>
+
+    <!-- Not Targets -->
+    <div class="row" id="plain">plain div</div>
+    <div class="row" id="tabindex-negative" tabindex="-1">div tabindex=-1</div>
+
+    <p>Log: <output id="log"></output></p>
+    <script>
+      const log = document.getElementById("log");
+      for (const id of ["role-button", "tabindex-zero", "pointer"]) {
+        document.getElementById(id).addEventListener("click", () => {
+          log.textContent = `${id} activated`;
+        });
+      }
+    </script>
+  </body>
+</html>

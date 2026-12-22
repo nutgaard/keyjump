@@ -67,9 +67,72 @@ test.describe("Hint mode", () => {
     await page.keyboard.press("5");
     await expect(page.locator("#log")).toHaveText("");
   });
+
+  test("pressing `,` again leaves Hint mode", async ({ page }) => {
+    await page.goto("/many-targets.html");
+    await page.keyboard.press(",");
+    await expect(visibleHints(page)).toHaveCount(15);
+
+    await page.keyboard.press(",");
+    await expect(visibleHints(page)).toHaveCount(0);
+    await page.keyboard.press("5");
+    await expect(page.locator("#log")).toHaveText("");
+  });
+
+  test("the first Escape clears the typed number, the second leaves Hint mode", async ({ page }) => {
+    await page.goto("/many-targets.html");
+    await page.keyboard.press(",");
+    await page.keyboard.press("1");
+    await expect(visibleHints(page)).toHaveCount(7);
+
+    await page.keyboard.press("Escape");
+    await expect(visibleHints(page)).toHaveCount(15);
+
+    await page.keyboard.press("Escape");
+    await expect(visibleHints(page)).toHaveCount(0);
+    await expect(page.locator("#log")).toHaveText("");
+  });
+
+  test("holding `,` down does not flicker Hint mode", async ({ page }) => {
+    await page.goto("/many-targets.html");
+    await page.keyboard.down(",");
+    for (let i = 0; i < 5; i++) await page.keyboard.down(","); // auto-repeat
+    await page.keyboard.up(",");
+    await expect(visibleHints(page)).toHaveCount(15);
+
+    // Still the same Hint mode: one more `,` leaves it.
+    await page.keyboard.press(",");
+    await expect(visibleHints(page)).toHaveCount(0);
+  });
+
+  for (const field of ["#text", "#textarea", "#editable"]) {
+    test(`typing \`,\` into ${field} inserts a comma and shows no Hints`, async ({ page }) => {
+      await page.goto("/typing.html");
+      await page.locator(field).focus();
+      await page.keyboard.press(",");
+
+      if (field === "#editable") await expect(page.locator(field)).toHaveText(",");
+      else await expect(page.locator(field)).toHaveValue(",");
+      await expect(visibleHints(page)).toHaveCount(0);
+    });
+  }
+
+  test("a page-level keydown listener does not see keys handled during Hint mode", async ({ page }) => {
+    await page.goto("/typing.html");
+    await page.keyboard.press(",");
+    await expect(visibleHints(page).first()).toBeVisible();
+    await page.keyboard.press("1");
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect(visibleHints(page)).toHaveCount(0);
+
+    // Back outside Hint mode, the page sees keys again.
+    await page.keyboard.press("a");
+    await expect(page.locator("#keys")).toHaveText("a");
+  });
 });
 
 test("the extension loads with its fixed ID", async ({ page }) => {
   await page.goto("chrome-extension://daenhelkeagndnipkijfnajfimpdmmai/manifest.json");
-  await expect(page.locator("body")).toContainText('"name":"keyjump"');
+  expect(JSON.parse((await page.locator("body").textContent())!).name).toBe("keyjump");
 });
