@@ -1,5 +1,5 @@
 import { normaliseSite } from "../excluded-sites/matcher";
-import type { KeyCombo } from "@/src/hint-mode/state-machine";
+import type { KeyCombo } from "./key-combo";
 
 /**
  * Bump when a stored field changes meaning. Adding a field needs no bump: `readSettings` fills in its

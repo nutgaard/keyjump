@@ -1,40 +1,25 @@
-/** A key press as the state machine sees it. Structurally compatible with `KeyboardEvent`. */
-export type KeyInput = {
-  key: string;
-  ctrlKey?: boolean;
-  altKey?: boolean;
-  metaKey?: boolean;
-  shiftKey?: boolean;
+import type { KeyCombo } from "../settings/key-combo";
+import { defaultSettings, type Settings } from "../settings/settings";
+
+/** A key press as the state machine sees it. */
+export type KeyInput = KeyCombo & {
   /** True for auto-repeated keydowns while a key is held. */
   repeat?: boolean;
   /** True when focus is in a typeable element (text-like input, editable textarea, contenteditable). */
   inTypeable?: boolean;
 };
 
-/** A key plus the exact modifier state it must be pressed with. Missing modifiers mean "not held". */
-export type KeyCombo = {
-  key: string;
-  ctrlKey?: boolean;
-  altKey?: boolean;
-  metaKey?: boolean;
-  shiftKey?: boolean;
-};
+/** A keydown as the state machine sees it, with whether focus is in a typeable element. */
+export function toKeyInput(event: KeyboardEvent, inTypeable: boolean): KeyInput {
+  const { key, ctrlKey, altKey, metaKey, shiftKey, repeat } = event;
+  return { key, ctrlKey, altKey, metaKey, shiftKey, repeat, inTypeable };
+}
 
-/** The Hint mode variant: in "new-tab", picked links open in a new tab. */
+/** The Hint mode variant: in "new-tab", entered with the New-tab activation key, picked links open in a new tab. */
 export type Mode = "normal" | "new-tab";
 
-export type Options = {
-  activationKey: KeyCombo;
-  newTabActivationKey: KeyCombo;
-  /** Pick as soon as the typed number cannot grow into another Hint's number. Off: only Enter Picks. */
-  autoPick: boolean;
-};
-
-export const defaultOptions: Options = {
-  activationKey: { key: "," },
-  newTabActivationKey: { key: "." },
-  autoPick: true,
-};
+/** The settings the state machine follows. */
+export type HintModeSettings = Pick<Settings, "activationKey" | "newTabActivationKey" | "autoPick">;
 
 export type State = { kind: "inactive" } | { kind: "active"; mode: Mode; typed: string };
 
@@ -55,10 +40,10 @@ function matchesCombo(input: KeyInput, combo: KeyCombo): boolean {
 }
 
 /** The variant whose Activation key this input is, if any. Activation keys are ignored while typing. */
-function activationModeOf(input: KeyInput, options: Options): Mode | undefined {
+function activationModeOf(input: KeyInput, settings: HintModeSettings): Mode | undefined {
   if (input.inTypeable) return undefined;
-  if (matchesCombo(input, options.activationKey)) return "normal";
-  if (matchesCombo(input, options.newTabActivationKey)) return "new-tab";
+  if (matchesCombo(input, settings.activationKey)) return "normal";
+  if (matchesCombo(input, settings.newTabActivationKey)) return "new-tab";
   return undefined;
 }
 
@@ -72,9 +57,9 @@ export function handleKey(
   state: State,
   input: KeyInput,
   hintCount: number,
-  options: Options = defaultOptions,
+  settings: HintModeSettings = defaultSettings,
 ): Result {
-  const activationMode = activationModeOf(input, options);
+  const activationMode = activationModeOf(input, settings);
 
   if (state.kind === "inactive") {
     if (!activationMode || input.repeat) return passThrough(state);
@@ -98,14 +83,11 @@ export function handleKey(
     // A number with no leading zero that is at most hintCount is itself a Hint's number;
     // anything else can only grow larger, so it matches no Hint.
     if (typed.startsWith("0") || typedNumber > hintCount) return ignore(state);
-    if (options.autoPick && hintCount < typedNumber * 10) {
-      return { state: initialState, command: pick(state, typedNumber), handled: true };
-    }
-    return { state: { ...state, typed }, command: { type: "filter", typed }, handled: true };
+    return applyTyped({ ...state, typed }, hintCount, settings);
   }
 
   if (input.key === "Enter") {
-    if (state.typed === "") return ignore(state);
+    if (state.typed === "" || Number(state.typed) > hintCount) return ignore(state);
     return { state: initialState, command: pick(state, Number(state.typed)), handled: true };
   }
 
@@ -114,6 +96,29 @@ export function handleKey(
     return { state: { ...state, typed: "" }, command: { type: "filter", typed: "" }, handled: true };
   }
   return exit();
+}
+
+/**
+ * After the Targets are collected again (on scroll, resize or history navigation), applies the typed
+ * number to the new Hint count: Picks if it can no longer grow, and drops it if it no longer matches a Hint.
+ */
+export function handleRenumber(
+  state: State,
+  hintCount: number,
+  settings: HintModeSettings = defaultSettings,
+): Result {
+  if (state.kind === "inactive") return passThrough(state);
+  if (Number(state.typed) > hintCount) return applyTyped({ ...state, typed: "" }, hintCount, settings);
+  return applyTyped(state, hintCount, settings);
+}
+
+/** Picks the typed number if automatic picking is on and it cannot grow into another Hint's number; otherwise filters by it. */
+function applyTyped(state: State & { kind: "active" }, hintCount: number, settings: HintModeSettings): Result {
+  const { typed } = state;
+  if (typed !== "" && settings.autoPick && hintCount < Number(typed) * 10) {
+    return { state: initialState, command: pick(state, Number(typed)), handled: true };
+  }
+  return { state, command: { type: "filter", typed }, handled: true };
 }
 
 function pick(state: State & { kind: "active" }, hint: number): Command {

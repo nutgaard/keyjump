@@ -1,4 +1,11 @@
-import type { KeyCombo } from "@/src/hint-mode/state-machine";
+/** A key plus the exact modifier state it must be pressed with. Missing modifiers mean "not held". */
+export type KeyCombo = {
+  key: string;
+  ctrlKey?: boolean;
+  altKey?: boolean;
+  metaKey?: boolean;
+  shiftKey?: boolean;
+};
 
 type KeyEventLike = Pick<KeyboardEvent, "key" | "ctrlKey" | "altKey" | "metaKey" | "shiftKey">;
 
