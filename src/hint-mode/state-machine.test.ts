@@ -1,90 +1,206 @@
 import { describe, expect, it } from "vitest";
-import { handleKey, initialState, type KeyInput } from "./state-machine";
+import { defaultOptions, handleKey, initialState, type KeyInput, type Mode, type Options, type Result } from "./state-machine";
 
-const key = (k: string): KeyInput => ({ key: k });
+type Press = string | Partial<KeyInput>;
 
-/** Feeds keys in order and returns the command (if any) produced by the last key. */
-function press(keys: string[], hintCount: number) {
+const input = (press: Press): KeyInput =>
+  typeof press === "string"
+    ? { key: press }
+    : { key: "", ...press };
+
+/** Feeds keys in order and returns the result of the last key. */
+function press(keys: Press[], hintCount: number, options?: Options): Result {
   let state = initialState;
-  let last: ReturnType<typeof handleKey> | undefined;
+  let last: Result | undefined;
   for (const k of keys) {
-    last = handleKey(state, key(k), hintCount);
+    last = handleKey(state, input(k), hintCount, options);
     state = last.state;
   }
   return last!;
 }
 
+const active = (typed = "", mode: Mode = "normal") => ({ kind: "active", mode, typed });
+
 describe("Hint mode state machine", () => {
-  it("enters Hint mode on the Activation key", () => {
-    const result = handleKey(initialState, key(","), 0);
-    expect(result.command).toEqual({ type: "show-hints" });
-    expect(result.handled).toBe(true);
+  describe("entering and leaving", () => {
+    it("enters Hint mode on the Activation key", () => {
+      const result = press([","], 0);
+      expect(result).toEqual({ state: active(), command: { type: "show-hints" }, handled: true });
+    });
+
+    it.each([
+      { keys: [",", ","], name: "with nothing typed" },
+      { keys: [",", "1", ","], name: "with a number typed" },
+    ])("leaves Hint mode when the Activation key is pressed again $name", ({ keys }) => {
+      const result = press(keys, 15);
+      expect(result).toEqual({ state: initialState, command: { type: "exit" }, handled: true });
+    });
+
+    it("Escape clears the typed number first, showing all Hints again", () => {
+      const result = press([",", "1", "Escape"], 15);
+      expect(result).toEqual({ state: active(), command: { type: "filter", typed: "" }, handled: true });
+    });
+
+    it("Escape with nothing typed leaves Hint mode", () => {
+      expect(press([",", "Escape"], 15)).toEqual({ state: initialState, command: { type: "exit" }, handled: true });
+    });
+
+    it("Escape twice after typing a number leaves Hint mode", () => {
+      expect(press([",", "1", "Escape", "Escape"], 15)).toEqual({
+        state: initialState,
+        command: { type: "exit" },
+        handled: true,
+      });
+    });
+
+    it.each(["Escape", "1", "Enter", "a"])("passes %s through to the page while inactive", (key) => {
+      expect(press([key], 15)).toEqual({ state: initialState, handled: false });
+    });
   });
 
-  it("narrows the Hints when the typed number could still grow into another Hint's number", () => {
-    const result = press([",", "1"], 15);
-    expect(result.command).toEqual({ type: "filter", typed: "1" });
-    expect(result.handled).toBe(true);
+  describe("automatic picking", () => {
+    it.each([
+      { hintCount: 9, keys: ["1"], picks: 1 },
+      { hintCount: 9, keys: ["9"], picks: 9 },
+      { hintCount: 12, keys: ["1"], picks: undefined },
+      { hintCount: 12, keys: ["2"], picks: 2 },
+      { hintCount: 12, keys: ["1", "0"], picks: 10 },
+      { hintCount: 12, keys: ["1", "2"], picks: 12 },
+      { hintCount: 15, keys: ["1"], picks: undefined },
+      { hintCount: 15, keys: ["1", "2"], picks: 12 },
+      { hintCount: 15, keys: ["2"], picks: 2 },
+      { hintCount: 100, keys: ["1"], picks: undefined },
+      { hintCount: 100, keys: ["1", "0"], picks: undefined },
+      { hintCount: 100, keys: ["1", "0", "0"], picks: 100 },
+      { hintCount: 100, keys: ["1", "2"], picks: 12 },
+      { hintCount: 100, keys: ["9", "9"], picks: 99 },
+    ])("with $hintCount Hints, typing $keys picks $picks", ({ hintCount, keys, picks }) => {
+      const result = press([",", ...keys], hintCount);
+      if (picks === undefined) {
+        expect(result).toEqual({
+          state: active(keys.join("")),
+          command: { type: "filter", typed: keys.join("") },
+          handled: true,
+        });
+      } else {
+        expect(result).toEqual({ state: initialState, command: { type: "pick", hint: picks, newTab: false }, handled: true });
+      }
+    });
+
+    it("Enter picks the typed number when it could still grow", () => {
+      expect(press([",", "1", "Enter"], 15)).toEqual({
+        state: initialState,
+        command: { type: "pick", hint: 1, newTab: false },
+        handled: true,
+      });
+    });
+
+    it("Enter with nothing typed does nothing", () => {
+      expect(press([",", "Enter"], 15)).toEqual({ state: active(), handled: true });
+    });
   });
 
-  it.each([
-    { hintCount: 9, keys: ["1"], picks: 1 },
-    { hintCount: 9, keys: ["7"], picks: 7 },
-    { hintCount: 12, keys: ["2"], picks: 2 },
-    { hintCount: 12, keys: ["1", "2"], picks: 12 },
-    { hintCount: 15, keys: ["1", "2"], picks: 12 },
-    { hintCount: 100, keys: ["1", "2"], picks: 12 },
-    { hintCount: 100, keys: ["1", "0"], picks: undefined },
-    { hintCount: 100, keys: ["9", "9"], picks: 99 },
-  ])("with $hintCount Hints, typing $keys picks $picks", ({ hintCount, keys, picks }) => {
-    const result = press([",", ...keys], hintCount);
-    if (picks === undefined) {
-      expect(result.command?.type).not.toBe("pick");
-    } else {
-      expect(result.command).toEqual({ type: "pick", hint: picks, newTab: false });
-      expect(result.state).toEqual(initialState);
-    }
+  describe("ignored digits", () => {
+    it.each([
+      { hintCount: 15, keys: ["0"], typed: "", name: "a leading 0" },
+      { hintCount: 100, keys: ["0"], typed: "", name: "a leading 0" },
+      { hintCount: 15, keys: ["1", "9"], typed: "1", name: "a digit making the number exceed the Hint count" },
+      { hintCount: 100, keys: ["1", "0", "1"], typed: "10", name: "a digit making the number exceed the Hint count" },
+    ])("with $hintCount Hints, ignores $name (typing $keys)", ({ hintCount, keys, typed }) => {
+      expect(press([",", ...keys], hintCount)).toEqual({ state: active(typed), handled: true });
+    });
+
+    it.each(["ctrlKey", "altKey", "metaKey"] as const)("ignores digits typed with %s held", (modifier) => {
+      expect(press([",", { key: "1", [modifier]: true }], 15)).toEqual({ state: active(), handled: false });
+    });
   });
 
-  it("picks the typed number on Enter when it could still grow", () => {
-    const result = press([",", "1", "Enter"], 15);
-    expect(result.command).toEqual({ type: "pick", hint: 1, newTab: false });
-    expect(result.state).toEqual(initialState);
+  describe("modifiers on the Activation key", () => {
+    it.each(["ctrlKey", "altKey", "metaKey", "shiftKey"] as const)(
+      "does not activate with %s held by default",
+      (modifier) => {
+        expect(press([{ key: ",", [modifier]: true }], 15)).toEqual({ state: initialState, handled: false });
+      },
+    );
+
+    it("does not leave Hint mode on the Activation key with a modifier held", () => {
+      expect(press([",", { key: ",", ctrlKey: true }], 15)).toEqual({ state: active(), handled: false });
+    });
+
+    it("a custom Activation key with modifiers activates only with exactly those modifiers", () => {
+      const options: Options = { ...defaultOptions, activationKey: { key: "j", ctrlKey: true, shiftKey: true } };
+      expect(press([{ key: "j", ctrlKey: true, shiftKey: true }], 15, options).command).toEqual({
+        type: "show-hints",
+      });
+      expect(press([{ key: "j", ctrlKey: true }], 15, options).handled).toBe(false);
+      expect(press([{ key: "j", ctrlKey: true, shiftKey: true, altKey: true }], 15, options).handled).toBe(false);
+      expect(press([","], 15, options).handled).toBe(false);
+    });
+
+    it("a custom New-tab activation key activates the new-tab variant", () => {
+      const options: Options = { ...defaultOptions, newTabActivationKey: { key: "k", altKey: true } };
+      expect(press([{ key: "k", altKey: true }], 15, options).state).toEqual(active("", "new-tab"));
+      expect(press(["."], 15, options).handled).toBe(false);
+    });
+
+    it.each(["ctrlKey", "altKey", "metaKey", "shiftKey"] as const)(
+      "the New-tab activation key does not activate with %s held by default",
+      (modifier) => {
+        expect(press([{ key: ".", [modifier]: true }], 15)).toEqual({ state: initialState, handled: false });
+      },
+    );
   });
 
-  it("does not pick on Enter when nothing is typed", () => {
-    const result = press([",", "Enter"], 15);
-    expect(result.command).toBeUndefined();
-    expect(result.state.kind).toBe("active");
+  describe("auto-repeated keys", () => {
+    it("an auto-repeated Activation key does not activate", () => {
+      expect(press([{ key: ",", repeat: true }], 15)).toEqual({ state: initialState, handled: false });
+    });
+
+    it("holding the Activation key down keeps Hint mode active and keeps repeats from the page", () => {
+      const result = press([",", { key: ",", repeat: true }, { key: ",", repeat: true }], 15);
+      expect(result).toEqual({ state: active(), handled: true });
+    });
+
+    it.each(["1", "Escape", "Enter"])("an auto-repeated %s is ignored during Hint mode", (key) => {
+      expect(press([",", "1", { key, repeat: true }], 15)).toEqual({ state: active("1"), handled: true });
+    });
   });
 
-  it("leaves Hint mode on Escape", () => {
-    const result = press([",", "1", "Escape"], 15);
-    expect(result.command).toEqual({ type: "exit" });
-    expect(result.state).toEqual(initialState);
-    expect(result.handled).toBe(true);
+  describe("typing in a typeable element", () => {
+    it("the Activation key passes through to the page", () => {
+      expect(press([{ key: ",", inTypeable: true }], 15)).toEqual({ state: initialState, handled: false });
+    });
+
+    it("the New-tab activation key passes through to the page", () => {
+      expect(press([{ key: ".", inTypeable: true }], 15)).toEqual({ state: initialState, handled: false });
+    });
+
+    it("an auto-repeated New-tab activation key does not activate", () => {
+      expect(press([{ key: ".", repeat: true }], 15)).toEqual({ state: initialState, handled: false });
+    });
+
+    it("the Activation key passes through even during Hint mode", () => {
+      expect(press([",", { key: ",", inTypeable: true }], 15)).toEqual({ state: active(), handled: false });
+    });
   });
 
-  it.each([
-    { hintCount: 15, keys: ["1", "9"], typed: "1" },
-    { hintCount: 15, keys: ["0"], typed: "" },
-  ])("with $hintCount Hints, ignores the last of $keys because it matches no Hint", ({ hintCount, keys, typed }) => {
-    const result = press([",", ...keys], hintCount);
-    expect(result.command).toBeUndefined();
-    expect(result.state).toEqual({ kind: "active", mode: "normal", typed });
+  describe("other keys during Hint mode", () => {
+    it("pass through to the page and keep Hint mode", () => {
+      expect(press([",", "1", "a"], 15)).toEqual({ state: active("1"), handled: false });
+    });
   });
 });
 
 describe("Hint mode state machine: the two Activation keys", () => {
   it("enters Hint mode in the new-tab variant on the New-tab activation key", () => {
-    const result = handleKey(initialState, key("."), 0);
+    const result = handleKey(initialState, input("."), 0);
     expect(result.command).toEqual({ type: "show-hints" });
     expect(result.state).toEqual({ kind: "active", mode: "new-tab", typed: "" });
     expect(result.handled).toBe(true);
   });
 
   it("enters Hint mode in the normal variant on the Activation key", () => {
-    expect(handleKey(initialState, key(","), 0).state).toEqual({ kind: "active", mode: "normal", typed: "" });
+    expect(handleKey(initialState, input(","), 0).state).toEqual({ kind: "active", mode: "normal", typed: "" });
   });
 
   it.each([

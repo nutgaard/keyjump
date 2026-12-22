@@ -1,4 +1,4 @@
-import { test as base, chromium, type BrowserContext, type Locator, type Page } from "@playwright/test";
+import { expect, test as base, chromium, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import path from "node:path";
 
 const extensionPath = path.resolve(import.meta.dirname, "../.output/chrome-mv3");
@@ -18,7 +18,7 @@ export const test = base.extend<{ context: BrowserContext }>({
   },
 });
 
-export { expect } from "@playwright/test";
+export { expect };
 
 /** The Hints currently shown on the page and not faded out by typing. */
 export function visibleHints(page: Page): Locator {
@@ -28,4 +28,27 @@ export function visibleHints(page: Page): Locator {
 /** The Hint with the given number. */
 export function hint(page: Page, number: number): Locator {
   return page.locator("[data-keyjump-hints]").getByText(String(number), { exact: true });
+}
+
+/** The number of the visible Hint drawn over the top-left corner of `target`. */
+export async function hintNumberFor(page: Page, target: Locator): Promise<number> {
+  const targetBox = (await target.boundingBox())!;
+  const hints = visibleHints(page);
+  for (let i = 0; i < (await hints.count()); i++) {
+    const box = (await hints.nth(i).boundingBox())!;
+    if (Math.abs(box.x - targetBox.x) <= 1 && Math.abs(box.y - targetBox.y) <= 1) {
+      return Number(await hints.nth(i).textContent());
+    }
+  }
+  throw new Error("No Hint over the Target's top-left corner");
+}
+
+/** Enters Hint mode and Picks the Hint over `target` (typing its number, then Enter if it could still grow). */
+export async function pick(page: Page, target: Locator): Promise<void> {
+  await page.keyboard.press(",");
+  await expect(visibleHints(page).first()).toBeVisible();
+  const number = await hintNumberFor(page, target);
+  await page.keyboard.type(String(number));
+  if (await visibleHints(page).count()) await page.keyboard.press("Enter");
+  await expect(visibleHints(page)).toHaveCount(0);
 }
