@@ -17,7 +17,17 @@ export type Settings = {
   newTabActive: boolean;
   /** Ignore the Activation keys while typing in a text field, textarea or contenteditable. */
   ignoreWhileTyping: boolean;
+
+  // Appearance
+  /** Hint colours; Auto follows the system light or dark scheme. */
+  theme: Theme;
+  hintSize: HintSize;
 };
+
+export const THEMES = ["auto", "light", "dark"] as const;
+export type Theme = (typeof THEMES)[number];
+export const HINT_SIZES = ["small", "medium", "large"] as const;
+export type HintSize = (typeof HINT_SIZES)[number];
 
 export const SETTINGS_KEY = "settings";
 
@@ -28,6 +38,10 @@ export const defaultSettings: Settings = {
   autoPick: true,
   newTabActive: true,
   ignoreWhileTyping: true,
+
+  // Appearance
+  theme: "auto",
+  hintSize: "medium",
 };
 
 type Field = Exclude<keyof Settings, "version">;
@@ -39,6 +53,10 @@ const readers: { [F in Field]: (value: unknown) => Settings[F] | undefined } = {
   autoPick: readBoolean,
   newTabActive: readBoolean,
   ignoreWhileTyping: readBoolean,
+
+  // Appearance
+  theme: readOneOf(THEMES),
+  hintSize: readOneOf(HINT_SIZES),
 };
 
 /** Reads whatever is stored (any version, or nothing) into complete, current settings. Never throws. */
@@ -63,6 +81,10 @@ function readKeyCombo(value: unknown): KeyCombo | undefined {
 
 function readBoolean(value: unknown): boolean | undefined {
   return typeof value === "boolean" ? value : undefined;
+}
+
+function readOneOf<T extends string>(choices: readonly T[]): (value: unknown) => T | undefined {
+  return (value) => (choices as readonly unknown[]).includes(value) ? (value as T) : undefined;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

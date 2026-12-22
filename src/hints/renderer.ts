@@ -1,7 +1,19 @@
+import type { HintSize, Theme } from "@/src/settings/settings";
 import type { Target } from "@/src/targets/collect";
+
+/** How Hints look, from the appearance settings. */
+export type Appearance = { theme: Theme; hintSize: HintSize };
 
 const HIGHLIGHT_MS = 250;
 
+const DARK = `
+  color: #f5f5f4;
+  background: #292524;
+  border-color: rgba(214, 211, 209, 0.35);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+`;
+
+// Theme and size are attributes on the host, so they can change while Hints are shown.
 // `!important` inside a shadow root beats even `!important` page rules on the host,
 // and resetting the host to initial values stops page styles from being inherited.
 const STYLE = `
@@ -41,12 +53,26 @@ const STYLE = `
     from { opacity: 1; }
     to { opacity: 0; }
   }
+  :host([data-size="small"]) .hint {
+    min-width: 15px;
+    padding: 1px 4px;
+    font-size: 10px;
+    line-height: 12px;
+    border-radius: 5px;
+  }
+  :host([data-size="large"]) .hint {
+    min-width: 24px;
+    padding: 3px 7px;
+    font-size: 16px;
+    line-height: 19px;
+    border-radius: 8px;
+  }
+  :host([data-theme="dark"]) .hint {
+    ${DARK}
+  }
   @media (prefers-color-scheme: dark) {
-    .hint {
-      color: #f5f5f4;
-      background: #292524;
-      border-color: rgba(214, 211, 209, 0.35);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+    :host([data-theme="auto"]) .hint {
+      ${DARK}
     }
   }
 `;
@@ -56,11 +82,23 @@ export class HintRenderer {
   private host: HTMLElement | undefined;
   private hints: { number: string; el: HTMLElement }[] = [];
   private highlightTimer: ReturnType<typeof setTimeout> | undefined;
+  private appearance: Appearance;
+
+  constructor(appearance: Appearance) {
+    this.appearance = appearance;
+  }
+
+  /** Applies to the Hints shown now and to later ones. */
+  setAppearance(appearance: Appearance): void {
+    this.appearance = appearance;
+    if (this.host) applyAppearance(this.host, appearance);
+  }
 
   show(targets: Target[]): void {
     this.clear();
     const host = document.createElement("keyjump-hints");
     host.setAttribute("data-keyjump-hints", "");
+    applyAppearance(host, this.appearance);
     const shadow = host.attachShadow({ mode: "open" });
     const style = document.createElement("style");
     style.textContent = STYLE;
@@ -111,4 +149,9 @@ export class HintRenderer {
     this.host = undefined;
     this.hints = [];
   }
+}
+
+function applyAppearance(host: HTMLElement, { theme, hintSize }: Appearance): void {
+  host.dataset.theme = theme;
+  host.dataset.size = hintSize;
 }
