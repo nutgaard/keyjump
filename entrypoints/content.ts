@@ -2,7 +2,7 @@ import { performAction } from "@/src/actions/perform";
 import { HintRenderer } from "@/src/hints/renderer";
 import { handleKey, initialState, type State } from "@/src/hint-mode/state-machine";
 import { isTypingInFocusedElement } from "@/src/focus/typeable";
-import { collectTargets } from "@/src/targets/collect";
+import { collectTargets, type Target } from "@/src/targets/collect";
 
 export default defineContentScript({
   matches: ["http://*/*", "https://*/*"],
@@ -10,7 +10,7 @@ export default defineContentScript({
   runAt: "document_start",
   main() {
     let state: State = initialState;
-    let targets: HTMLElement[] = [];
+    let targets: Target[] = [];
     const renderer = new HintRenderer();
 
     const leaveHintMode = () => {

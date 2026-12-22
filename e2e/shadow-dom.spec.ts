@@ -41,6 +41,15 @@ test.describe("Targets in shadow DOM", () => {
   });
 });
 
+test.describe("SVG", () => {
+  test("an SVG link gets a Hint, and picking it follows the link", async ({ page }) => {
+    await page.goto("/shadow-dom.html");
+
+    await pick(page, page.locator("#svg-link"));
+    await expect(page).toHaveURL(/landing\.html$/);
+  });
+});
+
 test.describe("Iframes", () => {
   test("an iframe's contents get no Hints, and the page's own Targets still work", async ({ page }) => {
     await page.goto("/iframe.html");

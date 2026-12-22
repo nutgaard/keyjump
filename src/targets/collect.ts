@@ -32,9 +32,12 @@ const INTERACTIVE_ROLES = [
 /** Targets clickable only through JavaScript, recognisable from markup alone. */
 const JS_SELECTOR = [...INTERACTIVE_ROLES.map((role) => `[role~="${role}" i]`), "[onclick]"].join(", ");
 
+/** A Target: an HTML element, or an SVG element such as an SVG link. */
+export type Target = HTMLElement | SVGElement;
+
 /** Whether `element` is a Target. */
-function isTarget(element: Element): element is HTMLElement {
-  if (!(element instanceof HTMLElement)) return false;
+function isTarget(element: Element): element is Target {
+  if (!(element instanceof HTMLElement || element instanceof SVGElement)) return false;
   return (
     element.matches(KEY_JUMP_SELECTOR) ||
     element.matches(JS_SELECTOR) ||
@@ -50,7 +53,7 @@ function parentAcrossShadow(element: Element): Element | null {
 }
 
 /** Drops Targets nested inside another Target, so each clickable thing gets one Hint. */
-function dropNested(targets: HTMLElement[]): HTMLElement[] {
+function dropNested(targets: Target[]): Target[] {
   const set = new Set<Element>(targets);
   return targets.filter((target) => {
     for (let ancestor = parentAcrossShadow(target); ancestor; ancestor = parentAcrossShadow(ancestor)) {
@@ -61,7 +64,7 @@ function dropNested(targets: HTMLElement[]): HTMLElement[] {
 }
 
 /** Returns the page's Targets in DOM order, including those inside shadow roots at any depth. */
-export function collectTargets(root: ParentNode = document): HTMLElement[] {
+export function collectTargets(root: ParentNode = document): Target[] {
   return dropNested(candidates(root).filter(isTarget));
 }
 
@@ -69,8 +72,9 @@ export function collectTargets(root: ParentNode = document): HTMLElement[] {
 function candidates(root: ParentNode): Element[] {
   const elements: Element[] = [];
   for (const element of root.querySelectorAll("*")) {
-    if (!(element instanceof HTMLElement)) continue;
     elements.push(element);
+    // Only HTML elements can host a shadow root, and `openOrClosedShadowRoot` throws for others (e.g. SVG).
+    if (!(element instanceof HTMLElement)) continue;
     const shadow = shadowRootOf(element);
     if (shadow) elements.push(...candidates(shadow));
   }

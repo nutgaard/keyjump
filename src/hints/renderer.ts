@@ -1,3 +1,5 @@
+import type { Target } from "@/src/targets/collect";
+
 const HIGHLIGHT_MS = 250;
 
 // `!important` inside a shadow root beats even `!important` page rules on the host,
@@ -55,7 +57,7 @@ export class HintRenderer {
   private hints: { number: string; el: HTMLElement }[] = [];
   private highlightTimer: ReturnType<typeof setTimeout> | undefined;
 
-  show(targets: HTMLElement[]): void {
+  show(targets: Target[]): void {
     this.clear();
     const host = document.createElement("keyjump-hints");
     host.setAttribute("data-keyjump-hints", "");
@@ -85,7 +87,7 @@ export class HintRenderer {
   }
 
   /** Replaces the Hints with a brief highlight over the picked Target, then removes the overlay. */
-  highlight(target: HTMLElement): void {
+  highlight(target: Target): void {
     const host = this.host;
     if (!host?.shadowRoot) return;
     for (const { el } of this.hints) el.remove();

@@ -6,6 +6,10 @@
     <p>Closed shadow root: <span id="closed-host"></span></p>
     <p>Closed shadow root nested in an open one: <span id="nested-host"></span></p>
     <p>Non-HTML elements are walked too: <svg width="10" height="10"><circle cx="5" cy="5" r="5" /></svg></p>
+    <p>
+      SVG link:
+      <svg width="80" height="20"><a id="svg-link" href="/landing.html"><text x="0" y="15">svg link</text></a></svg>
+    </p>
     <p>Clicked: <output id="log"></output></p>
     <script>
       function log(name) {
