@@ -1,6 +1,6 @@
 import { performAction } from "@/src/actions/perform";
 import { HintRenderer } from "@/src/hints/renderer";
-import { handleKey, initialState, type State } from "@/src/hint-mode/state-machine";
+import { handleKey, handleRenumber, initialState, toKeyInput, type Result, type State } from "@/src/hint-mode/state-machine";
 import { isTypingInFocusedElement } from "@/src/focus/typeable";
 import { defaultSettings } from "@/src/settings/settings";
 import { watchSettings } from "@/src/settings/storage";
@@ -16,16 +16,48 @@ export default defineContentScript({
     let targets: Target[] = [];
     // Defaults until the stored settings arrive; changes apply live, without reloading the tab.
     let settings = defaultSettings;
+    // Until then keys pass through, so an Excluded site never sees Hint mode on load.
+    let settingsLoaded = false;
     const renderer = new HintRenderer(settings);
     const leaveHintMode = () => {
       renderer.clear();
       targets = [];
     };
 
+    /** Moves to the result's state and carries out its command. */
+    const apply = (result: Result) => {
+      state = result.state;
+      switch (result.command?.type) {
+        case "show-hints":
+          targets = collectTargets();
+          renderer.show(targets);
+          break;
+        case "filter":
+          renderer.filter(result.command.typed);
+          break;
+        case "pick": {
+          const target = targets[result.command.hint - 1];
+          if (target) renderer.highlight(target);
+          else renderer.clear();
+          targets = [];
+          if (target) performAction(target, { newTab: result.command.newTab });
+          break;
+        }
+        case "exit":
+          leaveHintMode();
+          break;
+      }
+    };
+
     // On an Excluded site the Activation keys pass through to the page.
     const excluded = () => isExcluded(location.hostname, settings.excludedSites);
     watchSettings((next) => {
       settings = next;
+      if (!settingsLoaded && import.meta.env.MODE === "e2e") {
+        // E2E builds only: tells tests that keys are handled from now on.
+        document.documentElement.dataset.keyjumpReady = "";
+      }
+      settingsLoaded = true;
       renderer.setAppearance(settings);
       if (excluded() && state.kind === "active") {
         state = initialState;
@@ -33,14 +65,15 @@ export default defineContentScript({
       }
     });
 
-    // Collects Targets again and renumbers them, keeping the typed number.
+    // Collects Targets again and renumbers them; the typed number is kept, Picked or dropped as the
+    // new Hint count allows.
     let renumberQueued = false;
     const renumber = () => {
       renumberQueued = false;
       if (state.kind !== "active") return;
       targets = collectTargets();
       renderer.show(targets);
-      renderer.filter(state.typed);
+      apply(handleRenumber(state, targets.length, settings));
     };
     const queueRenumber = () => {
       if (state.kind !== "active" || renumberQueued) return;
@@ -58,43 +91,14 @@ export default defineContentScript({
     window.addEventListener(
       "keydown",
       (event) => {
-        if (excluded()) return;
-        const input = {
-          key: event.key,
-          ctrlKey: event.ctrlKey,
-          altKey: event.altKey,
-          metaKey: event.metaKey,
-          shiftKey: event.shiftKey,
-          repeat: event.repeat,
-          inTypeable: settings.ignoreWhileTyping && isTypingInFocusedElement(),
-        };
+        if (!settingsLoaded || excluded()) return;
+        const input = toKeyInput(event, settings.ignoreWhileTyping && isTypingInFocusedElement());
         const result = handleKey(state, input, targets.length, settings);
-        state = result.state;
         if (result.handled) {
           event.preventDefault();
           event.stopImmediatePropagation();
         }
-
-        switch (result.command?.type) {
-          case "show-hints":
-            targets = collectTargets();
-            renderer.show(targets);
-            break;
-          case "filter":
-            renderer.filter(result.command.typed);
-            break;
-          case "pick": {
-            const target = targets[result.command.hint - 1];
-            if (target) renderer.highlight(target);
-            else renderer.clear();
-            targets = [];
-            if (target) performAction(target, { newTab: result.command.newTab });
-            break;
-          }
-          case "exit":
-            leaveHintMode();
-            break;
-        }
+        apply(result);
       },
       { capture: true },
     );

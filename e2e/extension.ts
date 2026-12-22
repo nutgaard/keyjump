@@ -11,6 +11,7 @@ export const test = base.extend<{ context: BrowserContext }>({
       channel: "chromium",
       args: [`--disable-extensions-except=${extensionPath}`, `--load-extension=${extensionPath}`],
     });
+    context.on("page", waitForContentScriptOnGoto);
     await use(context);
     await context.close();
   },
@@ -20,6 +21,19 @@ export const test = base.extend<{ context: BrowserContext }>({
 });
 
 export { expect };
+
+/**
+ * Makes `page.goto` to a web page also wait until keyjump handles keys there: the content script passes
+ * keys through until the stored settings have loaded, and the E2E build marks the page when they have.
+ */
+function waitForContentScriptOnGoto(page: Page): void {
+  const goto = page.goto.bind(page);
+  page.goto = async (url, options) => {
+    const response = await goto(url, options);
+    if (/^https?:/.test(page.url())) await page.waitForSelector("html[data-keyjump-ready]", { state: "attached" });
+    return response;
+  };
+}
 
 /** The Hints currently shown on the page and not faded out by typing. */
 export function visibleHints(page: Page): Locator {
