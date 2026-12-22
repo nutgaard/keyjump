@@ -1,0 +1,17 @@
+<!doctype html>
+<html>
+  <head><meta charset="utf-8" /><title>A page that uses , itself</title></head>
+  <body>
+    <p><a id="link" href="/landing.html">Go to landing page</a></p>
+    <p><button id="button">A button</button></p>
+    <p>The page's own <kbd>,</kbd> shortcut ran: <output id="own-shortcut"></output></p>
+    <script>
+      // Like Google Docs or Figma: the page has its own `,` and `.` shortcuts.
+      document.addEventListener("keydown", (event) => {
+        if (event.key === "," || event.key === ".") {
+          document.getElementById("own-shortcut").textContent += event.key;
+        }
+      });
+    </script>
+  </body>
+</html>

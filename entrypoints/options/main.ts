@@ -1,5 +1,6 @@
 import type { KeyCombo } from "@/src/hint-mode/state-machine";
 import { comboFromKeyEvent, currentPlatform, formatCombo } from "@/src/settings/key-combo";
+import { normaliseSite } from "@/src/excluded-sites/matcher";
 import { defaultSettings, type Settings } from "@/src/settings/settings";
 import { saveSettings, watchSettings } from "@/src/settings/storage";
 
@@ -95,5 +96,59 @@ for (const button of keyButtons) {
   });
 }
 
-render(defaultSettings);
-watchSettings(render);
+// Excluded sites: a list with a Remove button per site, and a field to add one.
+const sitesList = document.getElementById("excluded-sites") as HTMLUListElement;
+const sitesEmpty = document.getElementById("excluded-empty")!;
+const addSiteForm = document.getElementById("add-site") as HTMLFormElement;
+const addSiteInput = document.getElementById("add-site-input") as HTMLInputElement;
+const sitesNote = document.getElementById("excluded-note")!;
+const defaultSitesNote = sitesNote.textContent ?? "";
+
+function renderExcludedSites(sites: string[]) {
+  sitesList.hidden = sites.length === 0;
+  sitesEmpty.hidden = sites.length > 0;
+  sitesList.replaceChildren(
+    ...sites.map((site) => {
+      const item = document.createElement("li");
+      item.className = "row";
+      const name = document.createElement("span");
+      name.className = "site";
+      name.textContent = site;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "button";
+      remove.textContent = "Remove";
+      remove.setAttribute("aria-label", `Remove ${site}`);
+      remove.addEventListener("click", () => {
+        sitesNote.textContent = defaultSitesNote;
+        void saveSettings({ excludedSites: current.excludedSites.filter((s) => s !== site) });
+      });
+      item.append(name, remove);
+      return item;
+    }),
+  );
+}
+
+addSiteForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const input = addSiteInput.value.trim();
+  if (input === "") return;
+  const site = normaliseSite(input);
+  if (!site) {
+    sitesNote.textContent = `“${input}” is not a hostname.`;
+    return;
+  }
+  addSiteInput.value = "";
+  sitesNote.textContent = defaultSitesNote;
+  if (!current.excludedSites.includes(site)) {
+    void saveSettings({ excludedSites: [...current.excludedSites, site] });
+  }
+});
+
+function renderAll(settings: Settings) {
+  render(settings);
+  renderExcludedSites(settings.excludedSites);
+}
+
+renderAll(defaultSettings);
+watchSettings(renderAll);

@@ -4,6 +4,7 @@ import { handleKey, initialState, type State } from "@/src/hint-mode/state-machi
 import { isTypingInFocusedElement } from "@/src/focus/typeable";
 import { defaultSettings } from "@/src/settings/settings";
 import { watchSettings } from "@/src/settings/storage";
+import { isExcluded } from "@/src/excluded-sites/matcher";
 import { collectTargets, type Target } from "@/src/targets/collect";
 
 export default defineContentScript({
@@ -16,14 +17,20 @@ export default defineContentScript({
     const renderer = new HintRenderer();
     // Defaults until the stored settings arrive; changes apply live, without reloading the tab.
     let settings = defaultSettings;
-    watchSettings((next) => {
-      settings = next;
-    });
-
     const leaveHintMode = () => {
       renderer.clear();
       targets = [];
     };
+
+    // On an Excluded site the Activation keys pass through to the page.
+    const excluded = () => isExcluded(location.hostname, settings.excludedSites);
+    watchSettings((next) => {
+      settings = next;
+      if (excluded() && state.kind === "active") {
+        state = initialState;
+        leaveHintMode();
+      }
+    });
 
     // Collects Targets again and renumbers them, keeping the typed number.
     let renumberQueued = false;
@@ -50,6 +57,7 @@ export default defineContentScript({
     window.addEventListener(
       "keydown",
       (event) => {
+        if (excluded()) return;
         const input = {
           key: event.key,
           ctrlKey: event.ctrlKey,

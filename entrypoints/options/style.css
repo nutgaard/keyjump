@@ -180,3 +180,74 @@ input[role="switch"]:checked::before {
     transition: none;
   }
 }
+
+/* Excluded sites */
+
+.sites {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sites .row,
+.add-site {
+  border-top: 1px solid var(--border);
+}
+
+.sites .row:first-child {
+  border-top: none;
+}
+
+.site {
+  font: 500 14px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.empty[hidden],
+.sites[hidden] {
+  display: none;
+}
+
+.add-site {
+  gap: 10px;
+}
+
+.add-site input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--key-bg);
+  color: var(--text);
+  font: 14px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+.add-site input:focus-visible {
+  outline-offset: 0;
+}
+
+button.button {
+  flex: none;
+  padding: 6px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--key-bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.add-site button.button {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--accent-text);
+}
