@@ -110,8 +110,9 @@ export class HintRenderer {
       const el = document.createElement("div");
       el.className = "hint";
       el.textContent = number;
-      el.style.left = `${rect.left}px`;
-      el.style.top = `${rect.top}px`;
+      // Clamped so a Target partly above or left of the viewport still gets an on-screen Hint.
+      el.style.left = `${Math.max(0, rect.left)}px`;
+      el.style.top = `${Math.max(0, rect.top)}px`;
       shadow.append(el);
       this.hints.push({ number, el });
     });

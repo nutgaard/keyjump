@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, hint, test } from "./extension";
+import { expect, hint, test, visibleHints } from "./extension";
 
 const LOOK_PROPERTIES = [
   "font-family",
@@ -80,6 +80,18 @@ test.describe("Hint look", () => {
     await expectHintOnTargetCorner(page, 3, page.locator("#left-edge"));
     expect((await hint(page, 1).boundingBox())!.x).toBeGreaterThanOrEqual(0);
     expect((await hint(page, 3).boundingBox())!.x).toBeGreaterThanOrEqual(0);
+  });
+
+  test("a Target partly above or left of the viewport gets its Hint inside the viewport", async ({ page }) => {
+    await page.goto("/partly-offscreen.html");
+    await page.keyboard.press(",");
+
+    // Reading order: #partly-above (top -20px) is 1, #partly-left (top 200px) is 2.
+    await expect(visibleHints(page)).toHaveCount(2);
+    const above = (await hint(page, 1).boundingBox())!;
+    const left = (await hint(page, 2).boundingBox())!;
+    expect(above).toMatchObject({ x: 200, y: 0 });
+    expect(left).toMatchObject({ x: 0, y: 200 });
   });
 
   test("Hints follow the system light or dark color scheme", async ({ page }) => {

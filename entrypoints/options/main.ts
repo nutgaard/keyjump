@@ -1,4 +1,4 @@
-import type { KeyCombo } from "@/src/hint-mode/state-machine";
+import type { KeyCombo } from "@/src/settings/key-combo";
 import { comboFromKeyEvent, currentPlatform, formatCombo } from "@/src/settings/key-combo";
 import { normaliseSite } from "@/src/excluded-sites/matcher";
 import { defaultSettings, type Settings } from "@/src/settings/settings";

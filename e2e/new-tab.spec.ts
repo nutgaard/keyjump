@@ -1,25 +1,4 @@
-import type { BrowserContext, Worker } from "@playwright/test";
-import type { WxtBrowser } from "wxt/browser";
-import { expect, test, visibleHints } from "./extension";
-
-// The service worker's extension API, as seen from `worker.evaluate`.
-declare const chrome: WxtBrowser;
-
-async function serviceWorker(context: BrowserContext): Promise<Worker> {
-  return context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-}
-
-/**
- * Every tab in the window, in tab-strip order. Without the `tabs` permission the worker can't
- * read tab URLs, so tabs are told apart by id.
- */
-async function tabs(context: BrowserContext): Promise<{ id: number; index: number; active: boolean }[]> {
-  const worker = await serviceWorker(context);
-  return worker.evaluate(async () => {
-    const all = await chrome.tabs.query({ currentWindow: true });
-    return all.map((t) => ({ id: t.id!, index: t.index, active: t.active }));
-  });
-}
+import { expect, tabs, test, visibleHints } from "./extension";
 
 test.describe("New-tab activation key", () => {
   test("`.` then a link's number opens it in an active new tab right after the current tab", async ({

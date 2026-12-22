@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { defaultOptions, handleKey, initialState, type KeyInput, type Mode, type Options, type Result } from "./state-machine";
+import { defaultSettings } from "../settings/settings";
+import { handleKey, handleRenumber, initialState, type HintModeSettings, type KeyInput, type Mode, type Result } from "./state-machine";
 
 type Press = string | Partial<KeyInput>;
 
@@ -9,7 +10,7 @@ const input = (press: Press): KeyInput =>
     : { key: "", ...press };
 
 /** Feeds keys in order and returns the result of the last key. */
-function press(keys: Press[], hintCount: number, options?: Options): Result {
+function press(keys: Press[], hintCount: number, options?: HintModeSettings): Result {
   let state = initialState;
   let last: Result | undefined;
   for (const k of keys) {
@@ -128,7 +129,7 @@ describe("Hint mode state machine", () => {
     });
 
     it("a custom Activation key with modifiers activates only with exactly those modifiers", () => {
-      const options: Options = { ...defaultOptions, activationKey: { key: "j", ctrlKey: true, shiftKey: true } };
+      const options: HintModeSettings = { ...defaultSettings, activationKey: { key: "j", ctrlKey: true, shiftKey: true } };
       expect(press([{ key: "j", ctrlKey: true, shiftKey: true }], 15, options).command).toEqual({
         type: "show-hints",
       });
@@ -138,7 +139,7 @@ describe("Hint mode state machine", () => {
     });
 
     it("a custom New-tab activation key activates the new-tab variant", () => {
-      const options: Options = { ...defaultOptions, newTabActivationKey: { key: "k", altKey: true } };
+      const options: HintModeSettings = { ...defaultSettings, newTabActivationKey: { key: "k", altKey: true } };
       expect(press([{ key: "k", altKey: true }], 15, options).state).toEqual(active("", "new-tab"));
       expect(press(["."], 15, options).handled).toBe(false);
     });
@@ -152,7 +153,7 @@ describe("Hint mode state machine", () => {
   });
 
   describe("with automatic picking off", () => {
-    const options: Options = { ...defaultOptions, autoPick: false };
+    const options: HintModeSettings = { ...defaultSettings, autoPick: false };
 
     it.each([
       { hintCount: 9, keys: ["3"], typed: "3" },
@@ -269,9 +270,59 @@ describe("Hint mode state machine: the two Activation keys", () => {
   });
 });
 
+describe("Hint mode state machine: renumbering", () => {
+  /** Types `keys` with `before` Hints, then renumbers to `after` Hints. */
+  function renumber(keys: string[], before: number, after: number, options?: HintModeSettings): Result {
+    return handleRenumber(press([",", ...keys], before).state, after, options);
+  }
+
+  it("keeps the typed number when it still matches a Hint and can still grow", () => {
+    expect(renumber(["1"], 15, 30)).toEqual({ state: active("1"), command: { type: "filter", typed: "1" }, handled: true });
+  });
+
+  it("with nothing typed, shows all Hints", () => {
+    expect(renumber([], 15, 4)).toEqual({ state: active(), command: { type: "filter", typed: "" }, handled: true });
+  });
+
+  it.each([
+    { before: 45, after: 18, picks: 2 },
+    { before: 15, after: 9, picks: 1 },
+  ])("Picks when the typed number can no longer grow ($before -> $after Hints)", ({ before, after, picks }) => {
+    expect(renumber([String(picks)], before, after)).toEqual({
+      state: initialState,
+      command: { type: "pick", hint: picks, newTab: false },
+      handled: true,
+    });
+  });
+
+  it("with automatic picking off, keeps the typed number even if it can no longer grow", () => {
+    const options: HintModeSettings = { ...defaultSettings, autoPick: false };
+    const state = press([",", "2"], 45, options).state;
+    expect(handleRenumber(state, 18, options)).toEqual({ state: active("2"), command: { type: "filter", typed: "2" }, handled: true });
+  });
+
+  it.each([
+    { keys: ["4"], before: 45, after: 3 },
+    { keys: ["1", "2"], before: 150, after: 11 },
+  ])("drops a typed number that no longer matches any Hint ($keys, $before -> $after Hints)", ({ keys, before, after }) => {
+    expect(renumber(keys, before, after)).toEqual({ state: active(), command: { type: "filter", typed: "" }, handled: true });
+  });
+
+  it("does nothing while inactive", () => {
+    expect(handleRenumber(initialState, 5)).toEqual({ state: initialState, handled: false });
+  });
+});
+
+describe("Hint mode state machine: Enter never Picks a missing Hint", () => {
+  it("ignores Enter when the typed number exceeds the Hint count", () => {
+    const state = { kind: "active", mode: "normal", typed: "7" } as const;
+    expect(handleKey(state, input("Enter"), 3)).toEqual({ state, handled: true });
+  });
+});
+
 describe("Activation keys with modifiers", () => {
-  const altJ: Options = { ...defaultOptions, activationKey: { key: "j", altKey: true } };
-  const enters = (event: Partial<KeyInput>, options: Options) =>
+  const altJ: HintModeSettings = { ...defaultSettings, activationKey: { key: "j", altKey: true } };
+  const enters = (event: Partial<KeyInput>, options: HintModeSettings) =>
     handleKey(initialState, { key: "", ...event }, 3, options).command?.type === "show-hints";
 
   it.each([
@@ -287,12 +338,12 @@ describe("Activation keys with modifiers", () => {
     { name: "Alt+1 on macOS", combo: { key: "1", altKey: true }, event: { key: "¡", code: "Digit1", altKey: true } },
     { name: "Ctrl+,", combo: { key: ",", ctrlKey: true }, event: { key: ",", code: "Comma", ctrlKey: true } },
   ])("a recorded $name matches", ({ combo, event }) => {
-    expect(enters(event, { ...defaultOptions, activationKey: combo })).toBe(true);
+    expect(enters(event, { ...defaultSettings, activationKey: combo })).toBe(true);
   });
 
   it("a plain `,` matches the key that types a comma, whatever its code", () => {
-    expect(enters({ key: ",", code: "Comma" }, defaultOptions)).toBe(true);
-    expect(enters({ key: ",", code: "KeyM" }, defaultOptions)).toBe(true);
+    expect(enters({ key: ",", code: "Comma" }, defaultSettings)).toBe(true);
+    expect(enters({ key: ",", code: "KeyM" }, defaultSettings)).toBe(true);
   });
 
   it("Alt+J does not match plain J or another letter with Alt", () => {

@@ -1,35 +1,10 @@
-import type { BrowserContext, Page, Worker } from "@playwright/test";
-import type { WxtBrowser } from "wxt/browser";
-import { expect, test, visibleHints } from "./extension";
-
-// The service worker's extension API, as seen from `worker.evaluate`.
-declare const chrome: WxtBrowser;
-
-async function serviceWorker(context: BrowserContext): Promise<Worker> {
-  return context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-}
-
-/** Opens the settings page in a new tab of `context`. */
-async function openSettings(context: BrowserContext): Promise<Page> {
-  const extensionId = new URL((await serviceWorker(context)).url()).host;
-  const settings = await context.newPage();
-  await settings.goto(`chrome-extension://${extensionId}/options.html`);
-  return settings;
-}
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, openSettings, serviceWorker, tabs, test, untilApplied, visibleHints } from "./extension";
 
 /** What is stored in `chrome.storage.sync`, read by the service worker. */
 async function storedSettings(context: BrowserContext): Promise<Record<string, unknown> | undefined> {
   const worker = await serviceWorker(context);
   return worker.evaluate(async () => (await chrome.storage.sync.get("settings")).settings as Record<string, unknown> | undefined);
-}
-
-/** Ids of the tabs in the current window, and which one is active. */
-async function tabs(context: BrowserContext): Promise<{ ids: number[]; active: number | undefined }> {
-  const worker = await serviceWorker(context);
-  return worker.evaluate(async () => {
-    const all = await chrome.tabs.query({ currentWindow: true });
-    return { ids: all.map((t) => t.id!), active: all.find((t) => t.active)?.id };
-  });
 }
 
 /** Presses `.` then `1` (the link on few-targets.html) and returns whether the opened tab is the active one. */
@@ -39,26 +14,15 @@ async function openLinkInNewTab(context: BrowserContext, page: Page): Promise<bo
   await page.keyboard.press(".");
   await page.keyboard.press("1");
   await expect(await newPagePromise).toHaveURL(/\/landing\.html$/);
-  await expect.poll(async () => (await tabs(context)).ids.length).toBe(before.ids.length + 1);
-  const after = await tabs(context);
-  const opened = after.ids.find((id) => !before.ids.includes(id));
-  return after.active === opened;
+  await expect.poll(async () => (await tabs(context)).length).toBe(before.length + 1);
+  const opened = (await tabs(context)).find((tab) => !before.some(({ id }) => id === tab.id));
+  return opened!.active;
 }
 
 /** Records `combo` (Playwright key syntax) as the key named `label` on the settings page. */
 async function recordKey(settings: Page, label: string, combo: string): Promise<void> {
   await settings.getByRole("button", { name: label, exact: true }).click();
   await settings.keyboard.press(combo);
-}
-
-/**
- * Settings reach open tabs asynchronously. Retries `probe` (which must be safe to repeat) until the
- * tab behaves as the new settings say.
- */
-async function untilApplied(probe: () => Promise<void>): Promise<void> {
-  await expect(async () => {
-    await probe();
-  }).toPass({ timeout: 5000 });
 }
 
 test.describe("Settings", () => {

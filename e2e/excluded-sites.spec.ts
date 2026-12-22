@@ -1,20 +1,5 @@
-import type { BrowserContext, Page, Worker } from "@playwright/test";
-import type { WxtBrowser } from "wxt/browser";
-import { expect, test, visibleHints } from "./extension";
-
-// The service worker's extension API, as seen from `worker.evaluate`.
-declare const chrome: WxtBrowser;
-
-async function serviceWorker(context: BrowserContext): Promise<Worker> {
-  return context.serviceWorkers()[0] ?? (await context.waitForEvent("serviceworker"));
-}
-
-async function openSettings(context: BrowserContext): Promise<Page> {
-  const extensionId = new URL((await serviceWorker(context)).url()).host;
-  const settings = await context.newPage();
-  await settings.goto(`chrome-extension://${extensionId}/options.html`);
-  return settings;
-}
+import type { BrowserContext, Page } from "@playwright/test";
+import { expect, openSettings, serviceWorker, test, visibleHints } from "./extension";
 
 /** The id of the tab showing `page`. */
 async function tabId(context: BrowserContext, page: Page): Promise<number> {

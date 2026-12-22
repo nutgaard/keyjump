@@ -61,6 +61,37 @@ test.describe("Renumbering", () => {
     await expect(page.locator("#log")).toHaveText("r40c1");
   });
 
+  test("a typed number that can no longer grow after renumbering Picks its Hint", async ({ page }) => {
+    await page.goto("/long-page.html");
+    await page.keyboard.press(",");
+    await expect(visibleHints(page).first()).toBeVisible();
+    // 3 buttons per 50px row: well over 20 Hints, so `2` could still grow into 20-something.
+    await page.keyboard.press("2");
+    await expect(visibleHints(page).first()).toHaveText("2");
+
+    // Rows 0-5 only: 18 Hints, so `2` can no longer grow.
+    await page.setViewportSize({ width: 1280, height: 300 });
+
+    await expect(page.locator("#log")).toHaveText("r0c1");
+    await expect(visibleHints(page)).toHaveCount(0);
+  });
+
+  test("a typed number that matches no Hint after renumbering is dropped", async ({ page }) => {
+    await page.goto("/long-page.html");
+    await page.keyboard.press(",");
+    await expect(visibleHints(page).first()).toBeVisible();
+    await page.keyboard.press("4");
+    await expect(visibleHints(page).first()).toHaveText("4");
+
+    // Row 0 only: 3 Hints, none of them 4.
+    await page.setViewportSize({ width: 1280, height: 40 });
+
+    await expect(visibleHints(page)).toHaveText(["1", "2", "3"]);
+    await page.keyboard.press("Enter");
+    await expect(visibleHints(page)).toHaveCount(3);
+    await expect(page.locator("#log")).toHaveText("");
+  });
+
   test("resizing during Hint mode renumbers the Hints", async ({ page }) => {
     await page.goto("/long-page.html");
     await page.keyboard.press(",");
