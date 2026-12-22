@@ -38,15 +38,29 @@ const JS_SELECTOR = [...INTERACTIVE_ROLES.map((role) => `[role~="${role}" i]`), 
 /** A Target: an HTML element, or an SVG element such as an SVG link. */
 export type Target = HTMLElement | SVGElement;
 
-/** Whether `element` is a Target. */
-function isTarget(element: Element): element is Target {
-  if (!(element instanceof HTMLElement || element instanceof SVGElement)) return false;
-  return (
+/**
+ * How an element is a Target: by its markup (Key Jump's selectors, ARIA roles, `tabindex`, `onclick`),
+ * or only by its own `cursor: pointer`. Undefined if it isn't a Target.
+ */
+type TargetKind = "markup" | "pointer";
+
+function targetKind(element: Element): TargetKind | undefined {
+  if (!(element instanceof HTMLElement || element instanceof SVGElement)) return undefined;
+  if (
     element.matches(KEY_JUMP_SELECTOR) ||
     element.matches(JS_SELECTOR) ||
-    (element.hasAttribute("tabindex") && element.tabIndex >= 0) ||
-    getComputedStyle(element).cursor === "pointer"
-  );
+    (element.hasAttribute("tabindex") && element.tabIndex >= 0)
+  ) {
+    return "markup";
+  }
+  return hasOwnPointerCursor(element) ? "pointer" : undefined;
+}
+
+/** Whether the element sets `cursor: pointer` itself, rather than inheriting it from its parent. */
+function hasOwnPointerCursor(element: Element): boolean {
+  if (getComputedStyle(element).cursor !== "pointer") return false;
+  const parent = parentAcrossShadow(element);
+  return !parent || getComputedStyle(parent).cursor !== "pointer";
 }
 
 /** The element's parent, stepping out of a shadow root to its host. */
@@ -55,20 +69,30 @@ function parentAcrossShadow(element: Element): Element | null {
   return element.parentElement ?? (root instanceof ShadowRoot ? root.host : null);
 }
 
-/** Drops Targets nested inside another Target, so each clickable thing gets one Hint. */
-function dropNested(targets: Target[]): Target[] {
-  const set = new Set<Element>(targets);
-  return targets.filter((target) => {
+/**
+ * Drops Targets nested inside another Target, so each clickable thing gets one Hint (e.g. a pointer icon
+ * inside a button). A Target only by its pointer cursor doesn't swallow markup Targets inside it, so a
+ * clickable card keeps Hints for its own links and buttons.
+ */
+function dropNested(targets: Map<Target, TargetKind>): Target[] {
+  return [...targets].filter(([target, kind]) => {
     for (let ancestor = parentAcrossShadow(target); ancestor; ancestor = parentAcrossShadow(ancestor)) {
-      if (set.has(ancestor)) return false;
+      const ancestorKind = targets.get(ancestor as Target);
+      if (ancestorKind === "markup" || (ancestorKind === "pointer" && kind === "pointer")) return false;
     }
     return true;
-  });
+  }).map(([target]) => target);
 }
 
 /** Returns the page's visible Targets in reading order, including those inside shadow roots at any depth. */
 export function collectTargets(root: ParentNode = document): Target[] {
-  return inReadingOrder(dropNested(candidates(root).filter(isTarget)).filter(isVisible));
+  const targets = new Map<Target, TargetKind>();
+  for (const element of candidates(root)) {
+    const kind = targetKind(element);
+    // Visibility first, so an invisible Target (e.g. a `display: contents` wrapper) doesn't drop visible ones inside it.
+    if (kind && isVisible(element)) targets.set(element as Target, kind);
+  }
+  return inReadingOrder(dropNested(targets));
 }
 
 /** Every element under `root`, descending into open and closed shadow roots, in DOM order. */

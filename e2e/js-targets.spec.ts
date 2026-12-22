@@ -35,4 +35,32 @@ test.describe("Targets clickable only through JavaScript", () => {
       await expect(hintNumberFor(page, page.locator(selector))).rejects.toThrow();
     });
   }
+
+  test("a link and a button inside a cursor: pointer card each get a Hint", async ({ page }) => {
+    await page.goto("/nested-targets.html");
+    await page.keyboard.press(",");
+    await expect(visibleHints(page).first()).toBeVisible();
+
+    await hintNumberFor(page, page.locator("#card"));
+    await hintNumberFor(page, page.locator("#card-link"));
+    await hintNumberFor(page, page.locator("#card-button"));
+    await expect(hintNumberFor(page, page.locator("#card-text"))).rejects.toThrow();
+  });
+
+  test("a button inside an invisible Target (display: contents) gets a Hint", async ({ page }) => {
+    await page.goto("/nested-targets.html");
+    await pick(page, page.locator("#contents-button"));
+
+    await expect(page.locator("#log")).toHaveText("contents-button activated");
+  });
+
+  test("an element that only inherits cursor: pointer is not a Target", async ({ page }) => {
+    await page.goto("/nested-targets.html");
+    await page.keyboard.press(",");
+    await expect(visibleHints(page).first()).toBeVisible();
+
+    await expect(hintNumberFor(page, page.locator("#inherits-pointer"))).rejects.toThrow();
+    // The card, its link and button, and the button in the display: contents wrapper.
+    await expect(visibleHints(page)).toHaveCount(4);
+  });
 });
