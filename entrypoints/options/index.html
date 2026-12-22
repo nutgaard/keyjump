@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="manifest.open_in_tab" content="true" />
+    <title>keyjump settings</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>keyjump</h1>
+        <p class="lede">Press an Activation key, then type the number of a Hint. Changes are saved right away and sync to your other computers.</p>
+      </header>
+
+      <section aria-labelledby="keys-heading">
+        <h2 id="keys-heading">Activation keys</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text">
+              <span class="label" id="activationKey-label">Activation key</span>
+              <span class="description">Shows Hints. Press it again to leave Hint mode.</span>
+            </div>
+            <button type="button" class="key" data-key-setting="activationKey" aria-labelledby="activationKey-label"></button>
+          </div>
+          <div class="row">
+            <div class="text">
+              <span class="label" id="newTabActivationKey-label">New-tab activation key</span>
+              <span class="description">Shows Hints; picked links open in a new tab.</span>
+            </div>
+            <button type="button" class="key" data-key-setting="newTabActivationKey" aria-labelledby="newTabActivationKey-label"></button>
+          </div>
+          <p class="note" id="key-note" role="status">Click a key, then press the combination you want, modifiers included. Escape cancels.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="behaviour-heading">
+        <h2 id="behaviour-heading">Behaviour</h2>
+        <div class="card">
+          <div class="row">
+            <div class="text">
+              <label class="label" for="autoPick">Pick automatically</label>
+              <span class="description" id="autoPick-description">Pick as soon as the typed number can't grow into another Hint's number. Off: always confirm with Enter.</span>
+            </div>
+            <input type="checkbox" role="switch" id="autoPick" data-setting="autoPick" aria-describedby="autoPick-description" />
+          </div>
+          <div class="row">
+            <div class="text">
+              <label class="label" for="newTabActive">Make new tabs active</label>
+              <span class="description" id="newTabActive-description">Switch to links opened with the New-tab activation key. Off: open them in the background.</span>
+            </div>
+            <input type="checkbox" role="switch" id="newTabActive" data-setting="newTabActive" aria-describedby="newTabActive-description" />
+          </div>
+          <div class="row">
+            <div class="text">
+              <label class="label" for="ignoreWhileTyping">Ignore Activation keys while typing</label>
+              <span class="description" id="ignoreWhileTyping-description">Lets you type the Activation keys in text fields and editors.</span>
+            </div>
+            <input type="checkbox" role="switch" id="ignoreWhileTyping" data-setting="ignoreWhileTyping" aria-describedby="ignoreWhileTyping-description" />
+          </div>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

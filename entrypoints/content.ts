@@ -2,6 +2,8 @@ import { performAction } from "@/src/actions/perform";
 import { HintRenderer } from "@/src/hints/renderer";
 import { handleKey, initialState, type State } from "@/src/hint-mode/state-machine";
 import { isTypingInFocusedElement } from "@/src/focus/typeable";
+import { defaultSettings } from "@/src/settings/settings";
+import { watchSettings } from "@/src/settings/storage";
 import { collectTargets } from "@/src/targets/collect";
 
 export default defineContentScript({
@@ -12,6 +14,11 @@ export default defineContentScript({
     let state: State = initialState;
     let targets: HTMLElement[] = [];
     const renderer = new HintRenderer();
+    // Defaults until the stored settings arrive; changes apply live, without reloading the tab.
+    let settings = defaultSettings;
+    watchSettings((next) => {
+      settings = next;
+    });
 
     const leaveHintMode = () => {
       renderer.clear();
@@ -21,7 +28,6 @@ export default defineContentScript({
     window.addEventListener(
       "keydown",
       (event) => {
-        // Ignoring Activation keys while typing is always on for now; it becomes a setting later.
         const input = {
           key: event.key,
           ctrlKey: event.ctrlKey,
@@ -29,9 +35,9 @@ export default defineContentScript({
           metaKey: event.metaKey,
           shiftKey: event.shiftKey,
           repeat: event.repeat,
-          inTypeable: isTypingInFocusedElement(),
+          inTypeable: settings.ignoreWhileTyping && isTypingInFocusedElement(),
         };
-        const result = handleKey(state, input, targets.length);
+        const result = handleKey(state, input, targets.length, settings);
         state = result.state;
         if (result.handled) {
           event.preventDefault();
