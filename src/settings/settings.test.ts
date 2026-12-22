@@ -12,6 +12,7 @@ describe("readSettings", () => {
       ignoreWhileTyping: true,
       theme: "auto",
       hintSize: "medium",
+      excludedSites: [],
     });
     expect(readSettings(undefined)).toEqual(defaultSettings);
   });
@@ -26,6 +27,7 @@ describe("readSettings", () => {
       ignoreWhileTyping: false,
       theme: "dark",
       hintSize: "large",
+      excludedSites: ["docs.google.com", "figma.com"],
     };
     expect(readSettings(stored)).toEqual(stored);
   });
@@ -52,6 +54,7 @@ describe("readSettings", () => {
       newTabActive: null,
       theme: "purple",
       hintSize: 3,
+      excludedSites: "google.com",
       somethingElse: 42,
     };
     expect(readSettings(stored)).toEqual(defaultSettings);
@@ -64,5 +67,10 @@ describe("readSettings", () => {
   it("keeps only the modifiers that are held", () => {
     const stored = { activationKey: { key: "j", altKey: true, ctrlKey: false, extra: 1 } };
     expect(readSettings(stored).activationKey).toEqual({ key: "j", altKey: true });
+  });
+
+  it("keeps only valid Excluded sites, normalised and without duplicates", () => {
+    const stored = { excludedSites: ["Google.com", "https://figma.com/file", 7, "not a host", "google.com"] };
+    expect(readSettings(stored).excludedSites).toEqual(["google.com", "figma.com"]);
   });
 });

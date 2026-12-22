@@ -1,3 +1,4 @@
+import { normaliseSite } from "../excluded-sites/matcher";
 import type { KeyCombo } from "@/src/hint-mode/state-machine";
 
 /**
@@ -22,6 +23,10 @@ export type Settings = {
   /** Hint colours; Auto follows the system light or dark scheme. */
   theme: Theme;
   hintSize: HintSize;
+
+  // Excluded sites
+  /** Hostnames (normalised) where the Activation keys pass through to the page; each also covers its subdomains. */
+  excludedSites: string[];
 };
 
 export const THEMES = ["auto", "light", "dark"] as const;
@@ -42,6 +47,9 @@ export const defaultSettings: Settings = {
   // Appearance
   theme: "auto",
   hintSize: "medium",
+
+  // Excluded sites
+  excludedSites: [],
 };
 
 type Field = Exclude<keyof Settings, "version">;
@@ -57,6 +65,9 @@ const readers: { [F in Field]: (value: unknown) => Settings[F] | undefined } = {
   // Appearance
   theme: readOneOf(THEMES),
   hintSize: readOneOf(HINT_SIZES),
+
+  // Excluded sites
+  excludedSites: readSiteList,
 };
 
 /** Reads whatever is stored (any version, or nothing) into complete, current settings. Never throws. */
@@ -85,6 +96,12 @@ function readBoolean(value: unknown): boolean | undefined {
 
 function readOneOf<T extends string>(choices: readonly T[]): (value: unknown) => T | undefined {
   return (value) => (choices as readonly unknown[]).includes(value) ? (value as T) : undefined;
+}
+
+function readSiteList(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const sites = value.flatMap((entry) => (typeof entry === "string" ? (normaliseSite(entry) ?? []) : []));
+  return [...new Set(sites)];
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
