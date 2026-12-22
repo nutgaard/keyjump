@@ -20,12 +20,12 @@ export const test = base.extend<{ context: BrowserContext }>({
 
 export { expect } from "@playwright/test";
 
-/** The Hints currently visible on the page. */
+/** The Hints currently shown on the page and not faded out by typing. */
 export function visibleHints(page: Page): Locator {
-  return page.locator("[data-keyjump-hints]").locator("div:visible");
+  return page.locator("[data-keyjump-hints]").locator(".hint:not(.faded):visible");
 }
 
-/** The visible Hint with the given number. */
+/** The Hint with the given number. */
 export function hint(page: Page, number: number): Locator {
   return page.locator("[data-keyjump-hints]").getByText(String(number), { exact: true });
 }
